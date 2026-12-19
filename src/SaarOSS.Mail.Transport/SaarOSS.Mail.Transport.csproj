@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AvaloniaChecks" />
+    <InternalsVisibleTo Include="SaarOSS.Mail.Desktop.Avalonia" />
+    <ProjectReference Include="../SaarOSS.Mail.Core/SaarOSS.Mail.Core.csproj" />
+    <PackageReference Include="MailKit" Version="[5.0.0]" />
+  </ItemGroup>
+</Project>

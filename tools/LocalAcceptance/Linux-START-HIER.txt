@@ -1,0 +1,14 @@
+SaarOSS Mail Avalonia 0.5.0-alpha2.1 – Linux-Mint-Prüfpaket
+
+1. Das ZIP auf Linux Mint x64 vollständig in einen lokalen Ordner entpacken.
+2. Dort ein Terminal öffnen und sh pruefung.sh status ausführen.
+3. Für die isolierte Sicherheitsprüfung sh pruefung.sh start ausführen.
+4. Nach einem Rechnerneustart sh pruefung.sh fortsetzen ausführen.
+5. Nach Abschluss sh pruefung.sh bereinigen ausführen.
+
+Nur als normaler Benutzer ausführen. Kein sudo und kein echtes E-Mail-Konto.
+BEDIENUNG.md erklärt Zugriffe, Prüfdaten, den Neustart und die Bereinigung.
+
+Michael Nicola · Projektinitiator und Projektleitung
+ChatGPT (OpenAI) · KI-Programmierassistenz
+SaarOSS.de · GNU GPL Version 3.0

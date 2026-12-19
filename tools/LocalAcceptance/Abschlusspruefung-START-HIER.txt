@@ -1,0 +1,59 @@
+SaarOSS Mail Avalonia 0.5.0-alpha2.2 – Lokale Abschlussprüfung
+
+1. Das ZIP vollständig in einen kurzen, leeren lokalen Ordner entpacken.
+2. Pruefung-starten.bat in einer normalen Windows-x64-Sitzung öffnen.
+3. Für den noch offenen Live-NuGet-Audit Menüpunkt 1 wählen und
+   NUGET eingeben. Am Ende erscheint der Pfad zum lokalen Bericht.
+
+1  Live-NuGet-Audit. Microsofts Werkzeug und der unabhängige API-Prüfer
+   prüfen den Bestand beider Plattformen. Voraussetzung sind das
+   vorhandene .NET SDK ab 9.0.300 und Zugang zu den offiziellen
+   Sicherheitsdaten von data.nuget.org. Der Bestand wird lokal
+   verglichen. Ein unvollständiger Datenabruf gilt als fehlgeschlagen.
+2  Die 47 verbleibenden Windows-Sicherheitsprüfungen. Diese Prüfungen
+   benötigen .NET Runtime 10.0.16 und .NET Desktop Runtime 10.0.16.
+   Verwende dein normales Windows-Benutzerkonto ohne Administrator-
+   rechte. Die Prüfer erzeugen eigene synthetische Kontoeinträge,
+   Profile und Loopback-Verbindungen. Ein Zugriffsfehler 5 ist kein
+   Nachweis einer erfolgreichen Prüfung.
+3  Installationsvorprüfung. Verifiziert beide Originalinstaller und
+   die vollständige Prüflaufzeit. Es wird nichts installiert.
+4  Isolierte Installationsabnahme. Erst nach Eingabe von ISOLIERT
+   und Bestätigung der Windows-Administratorabfrage wird ein
+   temporäres Standardkonto eingerichtet. Darin laufen Neuinstallation,
+   Upgrade, Rollback, Wiederherstellung und Deinstallation. Der Prüfer
+   entfernt ausschließlich sein eigenes Testkonto und dessen Daten.
+5  Native Bedienprüfung und Windows Hello. Nach Bestätigung mit
+   FENSTER startet die portable Ausgabe mit einem leeren Prüfprofil.
+   Menü und Kontextmenü per Maus und Tastatur bedienen. Falls Windows
+   Hello eingerichtet ist, im Datenschutz-Zentrum Programm sperren
+   auswählen und die Entsperrung persönlich bestätigen.
+6  Beenden.
+
+Die Installer Alpha2.1 und Alpha2.2 sind als bytegleiche Kopien mit
+verifizierter SHA-256-Prüfsumme enthalten. Ändere oder verschiebe
+keine Einzeldateien innerhalb des entpackten Prüfpakets. Die Prüfungen
+beachten die normalen Windows-Ausführungsrichtlinien.
+
+Testnachrichten, Kontakte, Entwurf, Signatur, Testkennwort, OAuth-Token,
+OpenPGP-Schlüssel, Offline-Bestand und Regeln für die Installations-
+abnahme werden im neu erzeugten Testprofil angelegt. Persönliche
+Installationen, E-Mail-Konten und Schlüssel werden nicht verwendet.
+Berichte und Werkzeugausgaben bleiben im lokalen temporären Ordner.
+
+Für den Live-Audit sind sowohl Abruf als auch Befund getrennt zu
+beachten. Rückgabecode 0 bestätigt einen vollständigen Lauf ohne
+bekannte Treffer. Rückgabecode 1 meldet einen Sicherheitsbefund.
+Rückgabecode 2 bezeichnet einen abgebrochenen oder nicht begonnenen
+Lauf. Rückgabecode 3 bezeichnet einen fehlerhaften oder unvollständigen
+Lauf. Ein Menüabbruch kann für die anderen Optionen ebenfalls Code 2
+liefern. Bei Punkt 5 bleibt die Bewertung von Bedienung und Windows
+Hello manuell, auch wenn die Anwendung regulär endet.
+
+Freigabestand: Beta1 bleibt bis zur erfolgreichen Sicherheitsabnahme
+gesperrt. Bereits protokollierte Prüfungen müssen nicht wiederholt
+werden.
+
+Michael Nicola · Projektinitiator und Projektleitung
+ChatGPT (OpenAI) · KI-Programmierassistenz
+SaarOSS.de · GNU GPL Version 3.0

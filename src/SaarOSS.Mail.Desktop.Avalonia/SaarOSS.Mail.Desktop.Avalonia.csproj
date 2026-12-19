@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.9.0-beta1</Version>
+    <AssemblyVersion>0.9.0.0</AssemblyVersion>
+    <FileVersion>0.9.0.1</FileVersion>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+    <ApplicationIcon>Assets/saaross-mail-windows.ico</ApplicationIcon>
+    <Product>SaarOSS Mail Avalonia</Product>
+    <Copyright>Copyright (C) 2026 Michael Nicola</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAuditMode>all</NuGetAuditMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AvaloniaSetupUiChecks" />
+    <PackageReference Include="Avalonia.Desktop" Version="[12.2.1]" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="[12.2.1]" />
+    <PackageReference Include="Avalonia.BuildServices" Version="[12.0.0]" ExcludeAssets="all" PrivateAssets="all" />
+    <ProjectReference Include="../SaarOSS.Mail.Platform.Desktop/SaarOSS.Mail.Platform.Desktop.csproj" />
+    <ProjectReference Include="../SaarOSS.Mail.Transport/SaarOSS.Mail.Transport.csproj" />
+    <Compile Include="../SaarOSS.Mail/Services/OutgoingDelivery.cs" Link="Submission/OutgoingDelivery.cs" />
+    <Compile Include="../SaarOSS.Mail/Services/UserMessageFormatter.cs" Link="Submission/UserMessageFormatter.cs" />
+    <Compile Include="../SaarOSS.Mail/Services/AddressBookAccess.cs" Link="Contacts/AddressBookAccess.cs" />
+    <AvaloniaResource Include="../SaarOSS.Mail/Assets/saaross-mail.ico" Link="Assets/saaross-mail.ico" />
+    <AvaloniaResource Include="Assets/saaross-mail.png" />
+    <AvaloniaResource Include="Assets/saaross-mail-windows.ico" />
+    <AvaloniaResource Include="Assets/saaross-mail-windows.png" />
+  </ItemGroup>
+</Project>

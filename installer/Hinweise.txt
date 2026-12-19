@@ -1,0 +1,9 @@
+SaarOSS Mail
+
+Projektwebseite: https://SaarOSS.de
+Projektinitiator und Projektleitung: Michael Nicola
+KI-Programmierassistenz: ChatGPT (OpenAI)
+Lizenz: GNU General Public License, Version 3.0 (GPL-3.0-only)
+
+Der vollständige Lizenztext wird während der Installation angezeigt und
+zusätzlich im Programmordner unter „Lizenz“ installiert.

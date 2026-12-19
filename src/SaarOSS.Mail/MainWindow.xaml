@@ -1,0 +1,567 @@
+<!-- SaarOSS Mail - Copyright (C) 2026 Michael Nicola | AI programming assistance: ChatGPT (OpenAI) | SPDX-License-Identifier: GPL-3.0-only -->
+<Window x:Class="SaarOSS.Mail.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:design="clr-namespace:SaarOSS.Mail.Views"
+        Title="SaarOSS Mail" Height="900" Width="1550" MinHeight="700" MinWidth="1200"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource SaarCanvas}"
+        Loaded="Window_Loaded" SizeChanged="Window_SizeChanged" LocationChanged="Window_LocationChanged" Closing="Window_Closing">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="38" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{DynamicResource SaarPanel}" CornerRadius="12" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Padding="13,7">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource SaarAccent}" CornerRadius="8" Width="36" Height="36" Margin="0,0,8,0">
+                        <TextBlock Text="S" Foreground="{DynamicResource SaarOnAccent}" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Margin="0">
+                        <TextBlock Text="SaarOSS Mail" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource SaarInk}" />
+                        <TextBlock Text="Sicher. Übersichtlich. In deiner Hand." FontSize="10" Foreground="{DynamicResource SaarMuted}" Margin="0,1,0,0" />
+                        <TextBlock FontSize="9" Margin="0,0,0,0">
+                            <Hyperlink NavigateUri="https://saaross.de" RequestNavigate="Website_RequestNavigate" ToolTip="Projektseite von SaarOSS in deinem Browser öffnen.">saaross.de</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </StackPanel>
+                <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Button x:Name="ModeButton" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,0,4,0" Click="SecurityCenter_Click" ToolTip="Das Sicherheitszentrum mit Verbindungs-, Zertifikats-, Nachrichten- und Datenschutzstatus öffnen.">
+                    <Border Background="{DynamicResource SaarRaised}" CornerRadius="16" Padding="8,5" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource SaarMuted}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ModeLabel" Text="Sicherheitszentrum" Foreground="{DynamicResource SaarInk}" FontWeight="SemiBold" FontSize="11" />
+                        </StackPanel>
+                    </Border></Button>
+                    <Button x:Name="HeaderAccountsButton" Content="Konten" FontSize="12" Padding="10,7" Style="{StaticResource PrimaryButton}" Click="ManageAccounts_Click"
+                        ToolTip="Konten hinzufügen, bearbeiten, sortieren oder auf Verbindung und Anmeldung prüfen." />
+                    <Button x:Name="HeaderUpdateButton" Content="⚠  Fehler &amp; Aktualisierungen" FontSize="12" Padding="10,7" Click="UpdateCenter_Click" ToolTip="Technische Fehler ansehen, eine bereinigte Diagnose kopieren und nach geprüften Programmaktualisierungen suchen." />
+                    <Button x:Name="HeaderAboutButton" Content="ⓘ  Über SaarOSS" FontSize="12" Padding="10,7" Click="About_Click" ToolTip="Informationen zu Projekt, Mitwirkenden, Website und GPL-3.0-Lizenz anzeigen." />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- Safety / connection banner -->
+        <Border Grid.Row="1" Margin="0,10,0,4" Padding="12,8" Background="{DynamicResource SaarInfoFill}" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" CornerRadius="9">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="InfoIcon" Text="✓" FontSize="16" Foreground="{DynamicResource SaarAccentInk}" Margin="0,0,9,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="InfoBanner" Grid.Column="1" Text="Sicherer Lesemodus: Nur bestätigter Nurtext wird angezeigt. HTML, externe Bilder und Tracking bleiben blockiert." Foreground="{DynamicResource SaarInfo}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="2" Margin="12,0,3,0" MaxWidth="290" VerticalAlignment="Center">
+                    <TextBlock x:Name="ConnectionLabel" Text="Online-Modus · ungeprüft" Foreground="{DynamicResource SaarInk}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    <TextBlock x:Name="ConnectionLastSuccess" Foreground="{DynamicResource SaarMuted}" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    <TextBlock x:Name="RuleNoticeBadge" Foreground="{DynamicResource SaarAccentInk}" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="Details lokaler Regelhinweise findest du im Regel-Zentrum.">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="2" Background="{DynamicResource SaarPanel}" CornerRadius="12" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Margin="0,8,0,10" Padding="8,5">
+            <Border.Resources>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="Padding" Value="7,4"/>
+                    <Setter Property="MinHeight" Value="30"/>
+                    <Setter Property="Margin" Value="1,2"/>
+                </Style>
+                <Style x:Key="ToolGroup" TargetType="StackPanel">
+                    <Setter Property="Margin" Value="2,0,4,3" />
+                </Style>
+                <Style x:Key="ToolLabel" TargetType="TextBlock">
+                    <Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{DynamicResource SaarMuted}" /><Setter Property="Margin" Value="3,0,0,1" />
+                </Style>
+            </Border.Resources>
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Nachrichten" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ComposeButton" Content="✎  Neue Nachricht" Style="{StaticResource PrimaryButton}" Foreground="{DynamicResource SaarOnAccent}" FontSize="12" Padding="7,4" MinHeight="30" Margin="1,2" Click="Compose_Click" ToolTip="Eine Nurtextnachricht verfassen oder einen lokalen Entwurf öffnen." />
+                    <Button x:Name="ReplyButton" Content="↶  Antworten" Foreground="{DynamicResource SaarInk}" Click="Reply_Click" ToolTip="Auf die ausgewählte Nachricht antworten. Es wird nur der sicher geladene Nurtext übernommen." />
+                    <Button x:Name="ReplyAllButton" Content="Allen antworten" Click="ReplyAll_Click" ToolTip="Einen Entwurf für den Absender und die sichtbaren Empfänger öffnen. Prüfe die Adressen vor dem Versand." />
+                    <Button x:Name="ForwardButton" Content="↗  Weiterleiten" Foreground="{DynamicResource SaarInk}" Click="Forward_Click" ToolTip="Die ausgewählte Nachricht als Nurtext weiterleiten. HTML-Inhalte werden nicht übernommen." />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Verwaltung" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ReadButton" Content="◉  Gelesen / Ungelesen" Foreground="{DynamicResource SaarInk}" Click="Read_Click" ToolTip="Nur den Gelesen-Status der markierten Nachricht ändern und den Serverzustand erneut prüfen." />
+                    <Button x:Name="FlagButton" Content="☆  Kennzeichnen" Foreground="{DynamicResource SaarInk}" Click="Flag_Click" ToolTip="Die Nachricht mit dem IMAP-Kennzeichnungs-Flag markieren oder die Markierung entfernen." />
+                    <Button x:Name="ArchiveButton" Content="▣  Archivieren" Foreground="{DynamicResource SaarInk}" Click="Archive_Click" ToolTip="Die Nachricht nach ausdrücklicher Bestätigung atomar in den erkannten Archivordner verschieben. Kein endgültiges Löschen." />
+                    <Button x:Name="TrashButton" Content="⌫  Papierkorb" Foreground="{DynamicResource SaarInk}" Click="Trash_Click" ToolTip="Die Nachricht nach Bestätigung in den Papierkorb verschieben. Sie wird nicht endgültig gelöscht." />
+                    <Button x:Name="MailboxMoreButton" Content="Weitere ▾" Click="ToolbarMessageMenu_Click" ToolTip="Verschieben und weitere Aktionen für die Nachrichtenauswahl öffnen." />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Programm" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ViewButton" Content="☷  Ansicht" Foreground="{DynamicResource SaarInk}" Click="View_Click" ToolTip="Lesebereichposition und Nachrichtenansicht auswählen. Die Auswahl wird für den nächsten Start gespeichert.">
+                        <Button.ContextMenu>
+                            <ContextMenu Placement="Bottom">
+                                <MenuItem x:Name="ReaderRightMenuItem" Header="Lesebereich rechts" Tag="Right" IsCheckable="True" Click="ReaderPosition_Click" ToolTip="Den Lesebereich rechts neben der Nachrichtenliste anordnen." />
+                                <MenuItem x:Name="ReaderBottomMenuItem" Header="Lesebereich unten" Tag="Bottom" IsCheckable="True" Click="ReaderPosition_Click" ToolTip="Den Lesebereich unter der Nachrichtenliste anordnen." />
+                                <MenuItem x:Name="ReaderHiddenMenuItem" Header="Lesebereich ausblenden" Tag="Hidden" IsCheckable="True" Click="ReaderPosition_Click" ToolTip="Den Lesebereich ausblenden; die Nachrichtenliste erhält den verfügbaren Platz." />
+                                <Separator />
+                                <MenuItem x:Name="NormalViewMenuItem" Header="Normalansicht" Tag="Normal" IsCheckable="True" Click="ViewMode_Click" ToolTip="Nachrichtenliste in normaler Zeilenhöhe anzeigen." />
+                                <MenuItem x:Name="CompactViewMenuItem" Header="Kompaktansicht" Tag="Compact" IsCheckable="True" Click="ViewMode_Click" ToolTip="Nachrichtenliste mit dichter Zeilenhöhe anzeigen." />
+                                <MenuItem x:Name="TableViewMenuItem" Header="Tabellenansicht" Tag="Table" IsCheckable="True" Click="ViewMode_Click" ToolTip="Alle Nachrichtenspalten mit klaren Tabellenlinien anzeigen." />
+                                <Separator />
+                                <MenuItem x:Name="SmartFoldersVisibilityItem" Header="Smart-Ordner anzeigen" IsCheckable="True" IsChecked="True" Click="SmartFoldersVisibility_Click" ToolTip="Den Bereich für virtuelle Ordner ein- oder ausblenden." />
+                                <MenuItem x:Name="AccountColumnVisibilityItem" Header="Kontospalte auch in einzelnen Ordnern" IsCheckable="True" Click="AccountColumnVisibility_Click" ToolTip="Die Kontospalte in der einzelnen Ordneransicht einblenden. Gemeinsame Ansichten zeigen sie immer." />
+                                <Separator />
+                                <MenuItem Header="Programm sperren" Click="LockProgram_Click" ToolTip="Nachrichten ausblenden und die Sitzung mit Windows Hello für die Freigabe sichern." />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="SettingsButton" Content="⚙  Einstellungen" Foreground="{DynamicResource SaarInk}" Click="Settings_Click" ToolTip="Automatischen Nachrichtenabruf, Lesestatus und eingerichtete Konten verwalten." />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Synchronisierung" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="RefreshButton" Content="⟳  Abrufen" Foreground="{DynamicResource SaarInk}" Click="Refresh_Click" ToolTip="Die Nachrichtenübersicht dieses Kontos und Ordners neu laden. Der Abruf verändert keine Nachrichten." />
+                    <Button x:Name="RefreshAllButton" Content="⟳  Alle Konten" Foreground="{DynamicResource SaarInk}" Click="RefreshAll_Click" ToolTip="Die Nachrichtenübersichten aller aktiven Konten abrufen." />
+                    <Button x:Name="OfflineModeButton" Content="Offline gehen" Click="ToggleOffline_Click" ToolTip="Netzwerkverbindungen für SaarOSS Mail anhalten und vorhandene lokale Kopien anzeigen." />
+                    <Button Content="Offline-Zentrum" Click="OfflineCenter_Click" ToolTip="Verschlüsselte Kopien, Synchronisierung und lokale Volltextsuche verwalten." />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Organisation" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="AddressBookButton" Content="Adressbuch" Click="AddressBook_Click" ToolTip="Das lokale SaarOSS Adressbuch zur Kontaktverwaltung öffnen." />
+                    <Button x:Name="SmartSearchButton" Content="⌕  Suche &amp; Konten" Click="SmartSearch_Click" ToolTip="Geladene Nachrichten in mehreren Konten filtern." />
+                    <Button x:Name="RulesButton" Content="Regel-Zentrum" Click="RuleCenter_Click" ToolTip="Nachrichtenregeln bearbeiten, simulieren und nach Bestätigung ausführen." />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource ToolGroup}">
+                  <TextBlock Style="{StaticResource ToolLabel}" Text="Sicherheit" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button Content="Verschlüsselungszentrum" Click="OpenPgpCenter_Click" ToolTip="Eigene und öffentliche OpenPGP-Schlüssel lokal verwalten." />
+                    <Button Content="Datenschutz-Zentrum" Click="ToolbarPrivacy_Click" ToolTip="Lokale Datenablage, Netzverbindungen und Programmsperre ansehen." />
+                  </StackPanel>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- Three-pane workspace -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="NavigationColumn" Width="270" MinWidth="210" MaxWidth="480" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Accounts and folders -->
+            <Border x:Name="NavigationPanel" Grid.Column="0" design:AppearanceTheme.Area="Navigation" Background="{DynamicResource SaarPanel}" CornerRadius="12" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Padding="12" SizeChanged="NavigationPanel_SizeChanged">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Expander x:Name="SmartFolderPanel" Grid.Row="0" IsExpanded="True" Margin="1,1,1,7"
+                              Expanded="SmartFolderPanel_Changed" Collapsed="SmartFolderPanel_Changed"
+                              ToolTip="Virtuelle Nachrichtenansichten unabhängig von der Kontenliste ein- oder ausklappen.">
+                        <Expander.Header><TextBlock Text="Smart-Ordner" FontSize="13" FontWeight="SemiBold" /></Expander.Header>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Bottom" Content="＋  Smart-Ordner" HorizontalAlignment="Left" Padding="6,2" MinHeight="23"
+                                    Click="AddSmartFolder_Click" ToolTip="Einen eigenen virtuellen Ordner mit gespeicherten Filtern anlegen." />
+                            <ListBox x:Name="SmartFolderList" BorderThickness="0" MaxHeight="155" SelectionChanged="SmartFolder_SelectionChanged"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ToolTip="Virtuelle Ordner öffnen. Das Kontextmenü bietet zusätzliche Aktionen für eigene Ordner.">
+                                <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Padding="3,2" ContextMenuOpening="SmartFolderMenu_Opening">
+                                        <TextBlock.ToolTip><StackPanel MaxWidth="350"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" /><TextBlock Text="{Binding Scope}" TextWrapping="Wrap" /></StackPanel></TextBlock.ToolTip>
+                                        <TextBlock.ContextMenu><ContextMenu/></TextBlock.ContextMenu>
+                                    </TextBlock>
+                                </DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Expander>
+                    <Expander x:Name="FavoritesPanel" Grid.Row="1" Grid.RowSpan="2" IsExpanded="True" Margin="1,0,1,6" Expanded="FavoritesPanel_Changed" Collapsed="FavoritesPanel_Changed" ToolTip="Favoriten ein- oder ausklappen.">
+                    <Expander.Header><TextBlock Text="Favoriten" FontSize="13" FontWeight="SemiBold" /></Expander.Header>
+                    <StackPanel>
+                    <Grid Margin="3,1,1,5">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Button x:Name="AddFavoriteButton" Grid.Column="1" Content="＋" Padding="6,2" Margin="2,0" Click="AddFavorite_Click" ToolTip="Den aktuell ausgewählten Ordner zu den Favoriten hinzufügen." />
+                        <Button x:Name="RemoveFavoriteButton" Grid.Column="2" Content="−" Padding="6,2" Margin="2,0" IsEnabled="False" Click="RemoveFavorite_Click" ToolTip="Den ausgewählten Eintrag aus den Favoriten entfernen. Der Ordner und seine Nachrichten bleiben erhalten." />
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <ListBox x:Name="FavoritesListBox" MaxHeight="110" SelectionChanged="Favorite_SelectionChanged" BorderThickness="0" Background="Transparent"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ToolTip="Favorisierte Ordner aller Konten. Ein Klick öffnet den gewählten Ordner.">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem"><Setter Property="Padding" Value="7,5"/><Setter Property="Margin" Value="0,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="FavoriteBorder" CornerRadius="6" Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource SaarSelected}"/></Trigger><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource SaarRaised}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ToolTip="{Binding FolderPath}" ContextMenuOpening="NavigationMenu_Opening">
+                                        <Grid.ContextMenu><ContextMenu /></Grid.ContextMenu>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Text="★" Foreground="{DynamicResource SaarReadStar}" FontSize="12" Margin="0,0,6,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding FolderName}" FontSize="11" Foreground="{DynamicResource SaarInk}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding AccountName}" FontSize="9" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding UnreadCountLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SaarAccentInk}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock x:Name="FavoriteEmptyLabel" Text="Noch keine Favoriten. Wähle einen Ordner und tippe auf ＋." FontSize="10" Foreground="{DynamicResource SaarMuted}" TextWrapping="Wrap" Margin="4,5" IsHitTestVisible="False" />
+                    </Grid>
+                    </StackPanel>
+                    </Expander>
+                    <Expander x:Name="AccountNavigationPanel" Grid.Row="3" Grid.RowSpan="2" IsExpanded="True" Margin="1,0,1,0"
+                              Expanded="AccountNavigationPanel_Changed" Collapsed="AccountNavigationPanel_Changed"
+                              ToolTip="Kontennavigation unabhängig von den Smart-Ordnern ein- oder ausklappen.">
+                        <Expander.Header><TextBlock Text="Konten" FontSize="13" FontWeight="SemiBold" /></Expander.Header>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="AccountNavigationList" HorizontalAlignment="Stretch">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,1,0,4" HorizontalAlignment="Stretch">
+                                        <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay}" Checked="AccountToggle_Changed" Unchecked="AccountToggle_Changed"
+                                                      ContextMenuOpening="NavigationMenu_Opening"
+                                                      Padding="7,6" Margin="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                                                      ToolTip="{Binding HeaderHint}">
+                                            <ToggleButton.ContextMenu><ContextMenu /></ToggleButton.ContextMenu>
+                                            <Border x:Name="AccountHeader" CornerRadius="7" Padding="2" BorderBrush="{Binding Accent}" BorderThickness="3,0,0,0" Background="Transparent" HorizontalAlignment="Stretch">
+                                                <Grid HorizontalAlignment="Stretch">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBlock FontFamily="Segoe UI Symbol" FontSize="11" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="▶"/><Style.Triggers><DataTrigger Binding="{Binding IsExpanded}" Value="True"><Setter Property="Text" Value="▼"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                    </TextBlock>
+                                                    <StackPanel Grid.Column="1" Margin="4,0,0,0" HorizontalAlignment="Stretch">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource SaarInk}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Stretch" />
+                                                        <TextBlock Text="{Binding Email}" FontSize="10" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" HorizontalAlignment="Stretch" />
+                                                        <TextBlock Text="{Binding StateLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SaarAttention}" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style></TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Border Grid.Column="2" Background="{DynamicResource SaarRaised}" CornerRadius="10" Padding="5,2" Margin="5,0,2,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding UnreadCountLabel}" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource SaarMuted}" ToolTip="Ungelesene Nachrichten in den geladenen Ordnern dieses Kontos." />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <ToggleButton.Style>
+                                                <Style TargetType="ToggleButton">
+                                                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource SaarRaised}"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource SaarInfoFill}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+                                                </Style>
+                                            </ToggleButton.Style>
+                                        </ToggleButton>
+                                        <ListBox ItemsSource="{Binding Folders}" SelectedValue="{Binding SelectedFolder, Mode=TwoWay}" SelectedValuePath="Path" Tag="{Binding}"
+                                                 Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                 SelectionChanged="AccountFolder_SelectionChanged" BorderThickness="0" Background="Transparent" Margin="14,0,0,3"
+                                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                 ScrollViewer.VerticalScrollBarVisibility="Disabled" ToolTip="Ordner des ausgewählten Kontos. Der ausgewählte Ordner ist blau hervorgehoben.">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem"><Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="0,1"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="FolderBorder" CornerRadius="7" Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FolderBorder" Property="Background" Value="{DynamicResource SaarRaised}"/></Trigger><MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True"/><Condition Binding="{Binding DataContext.IsActive, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True"/></MultiDataTrigger.Conditions><Setter TargetName="FolderBorder" Property="Background" Value="{DynamicResource SaarSelected}"/><Setter Property="Foreground" Value="{DynamicResource SaarOnSelected}"/></MultiDataTrigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ToolTip="{Binding Hint}" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}" ContextMenuOpening="NavigationMenu_Opening">
+                                                        <Grid.ContextMenu><ContextMenu /></Grid.ContextMenu>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="21"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Symbol}" FontFamily="Segoe UI Symbol" Foreground="{DynamicResource SaarAccentInk}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource SaarInk}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding UnreadCountLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SaarAccentInk}" Margin="6,0,0,0" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </ScrollViewer>
+                    </Expander>
+                </Grid>
+            </Border>
+
+            <GridSplitter x:Name="NavigationSplitter" Grid.Column="1" Width="7" HorizontalAlignment="Stretch" Background="{DynamicResource SaarEdge}" ShowsPreview="True" ResizeBehavior="PreviousAndNext" Cursor="SizeWE" DragCompleted="PaneSplitter_DragCompleted" ToolTip="Breite der Konten- und Favoritenleiste ändern." />
+
+            <!-- Message list -->
+            <Grid x:Name="ContentLayoutGrid" Grid.Column="2" Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" MinWidth="390" />
+                    <ColumnDefinition Width="6" />
+                    <ColumnDefinition Width="1*" MinWidth="300" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="0.62*" MinHeight="260" />
+                    <RowDefinition Height="6" />
+                    <RowDefinition Height="0.38*" MinHeight="210" />
+                </Grid.RowDefinitions>
+            <Border x:Name="MessagePanel" Grid.Column="0" Grid.Row="0" Background="{DynamicResource SaarPanel}" CornerRadius="12" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Padding="10,8">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <Grid Margin="1,0,1,5">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock x:Name="MessagesTitle" Text="Nachrichten" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource SaarInk}" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            <TextBlock x:Name="CountLabel" Grid.Column="1" Text="0 Nachrichten" FontSize="10" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Height="32" ToolTip="Die Suche ist verfügbar, sobald ein Konto verbunden und Nachrichten geladen sind.">
+                        <TextBox x:Name="SearchBox" MaxLength="160" IsEnabled="False" Padding="30,7,10,7" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Background="{DynamicResource SaarInput}" FontSize="12" VerticalContentAlignment="Center"
+                                     TextChanged="SearchBox_TextChanged" ToolTip="Lokal nach Absender, Empfänger oder Betreff der bereits geladenen Nachrichten suchen." />
+                            <StackPanel Orientation="Horizontal" Margin="10,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock Text="⌕" FontFamily="Segoe UI Symbol" FontSize="18" Foreground="{DynamicResource SaarMuted}" Margin="0,0,6,0" />
+                                <TextBlock x:Name="SearchPlaceholder" Text="Nachrichten durchsuchen" FontSize="12" Foreground="{DynamicResource SaarMuted}" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Orientation="Horizontal" Margin="0,4,0,4">
+                            <WrapPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                    <Setter Property="Padding" Value="9,3"/>
+                                    <Setter Property="MinHeight" Value="27"/>
+                                </Style>
+                            </WrapPanel.Resources>
+                            <Button x:Name="AllFilterButton" Content="Alle" Click="AllFilter_Click" ToolTip="Alle bereits geladenen Nachrichten anzeigen." />
+                            <Button x:Name="UnreadFilterButton" Content="Ungelesen" Click="UnreadFilter_Click" ToolTip="Nur die bereits geladenen ungelesenen Nachrichten anzeigen." />
+                            <Button x:Name="ImportantFilterButton" Content="Wichtig" Click="ImportantFilter_Click" ToolTip="Nur gekennzeichnete wichtige Nachrichten anzeigen." />
+                            <Button x:Name="AttachmentFilterButton" Content="Mit Anhang" Click="AttachmentFilter_Click" ToolTip="Nur Nachrichten mit mindestens einem Anhang anzeigen. Anhänge werden nicht heruntergeladen." />
+                        </WrapPanel>
+                        <WrapPanel x:Name="SmartTools" Visibility="Collapsed">
+                            <Button x:Name="SmartServerSearchButton" Content="Auf Mailservern suchen …" Click="SmartServerSearch_Click" Padding="7,2" MinHeight="23"
+                                    ToolTip="Begrenzte Suche nach ausdrücklicher Bestätigung auf den ausgewählten Mailservern ausführen." />
+                            <Button x:Name="SmartLocalResultsButton" Content="Lokale Übersicht" Visibility="Collapsed" Click="SmartLocalResults_Click" Padding="7,2" MinHeight="23"
+                                    ToolTip="Zurück zu bereits lokal geladenen Übersichten wechseln." />
+                            <Button Content="Umfang …" Click="SmartScope_Click" Padding="7,2" MinHeight="23" ToolTip="Geprüfte, ungeprüfte und teilweise erfasste Quellen ansehen." />
+                        </WrapPanel>
+                        <TextBlock x:Name="SmartScopeLabel" Visibility="Collapsed" FontSize="10" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+                        <Separator Background="{DynamicResource SaarLine}" />
+                        <DockPanel Margin="1,2,1,1">
+                            <Button x:Name="EmptyTrashButton" DockPanel.Dock="Right" Content="Papierkorb leeren" Padding="7,2" MinHeight="23"
+                                    Margin="4,0,0,0" Visibility="Collapsed" Click="EmptyTrash_Click"
+                                    ToolTip="Sämtliche Nachrichten im Papierkorb für eine ausdrückliche endgültige Löschung erfassen." />
+                            <Button x:Name="SelectionMenuButton" DockPanel.Dock="Right" Content="Aktionen ▾" Padding="7,2" MinHeight="23"
+                                    Click="SelectionMenu_Click" ToolTip="Sammelaktionen für die ausgewählten Nachrichten öffnen." />
+                            <TextBlock x:Name="SelectionLabel" FontSize="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
+                    </StackPanel>
+                    <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <DataGrid Grid.Row="0" x:Name="MessageList" ItemsSource="{Binding}" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" CanUserResizeColumns="True" CanUserReorderColumns="True" CanUserSortColumns="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource SaarLine}" VerticalGridLinesBrush="{DynamicResource SaarLine}" BorderThickness="0" Background="Transparent"
+                              RowHeaderWidth="0" FrozenColumnCount="1" SelectionMode="Single" SelectionUnit="FullRow" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              design:AppearanceTheme.Area="List" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden" PreviewMouseLeftButtonUp="MessageList_MouseLeftButtonUp" PreviewMouseLeftButtonDown="MessageList_LeftButtonDown"
+                              PreviewMouseRightButtonDown="MessageList_RightButtonDown" PreviewKeyDown="MessageList_KeyDown" ContextMenuOpening="MessageMenu_Opening"
+                              ColumnReordered="MessageList_ColumnReordered" ToolTip="Strg-Klick ergänzt die Auswahl, Umschalt-Klick markiert einen Bereich. Strg+A wählt die geladenen sichtbaren Zeilen.">
+                        <DataGrid.ContextMenu><ContextMenu /></DataGrid.ContextMenu>
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBatchSelected}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource SaarSelected}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource SaarAccentInk}" />
+                                        <Setter Property="BorderThickness" Value="2,0,0,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="{DynamicResource SaarCanvas}"/><Setter Property="Foreground" Value="{DynamicResource SaarMuted}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="10"/>
+                                <Setter Property="Padding" Value="6,8"/><Setter Property="BorderBrush" Value="{DynamicResource SaarLine}"/>
+                                <Setter Property="BorderThickness" Value="0,0,1,1"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn x:Name="SelectionColumn" Width="34" MinWidth="34" CanUserResize="False" CanUserReorder="False" CanUserSort="False">
+                                <DataGridTemplateColumn.Header>
+                                    <CheckBox x:Name="SelectVisibleCheck" IsThreeState="True" Focusable="True" Click="SelectVisible_Click"
+                                              AutomationProperties.Name="Geladene sichtbare Nachrichten auswählen"
+                                              ToolTip="Nur geladene und sichtbare Nachrichten auswählen oder die Auswahl aufheben. Das Minus zeigt eine teilweise Auswahl." />
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False"
+                                              IsChecked="{Binding IsBatchSelected, Mode=OneWay}"
+                                              AutomationProperties.Name="Nachricht auswählen" Click="SelectRow_Click"
+                                              ToolTip="Diese Nachricht zur Auswahl hinzufügen oder aus der Auswahl entfernen." />
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn x:Name="StatusColumn" Header="Status" Width="54" MinWidth="48" CanUserSort="False">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <Grid HorizontalAlignment="Center" ToolTip="Gelesen oder ungelesen">
+                                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SaarUnread}" ToolTip="Ungelesene Nachricht">
+                                            <Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsRead}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="★" Foreground="{DynamicResource SaarReadStar}" FontSize="14" ToolTip="Gelesene Nachricht">
+                                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsRead}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn x:Name="AccountColumn" Header="Konto / Ordner" Width="128" MinWidth="104" SortMemberPath="AccountName" Visibility="Collapsed">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <Border BorderBrush="{Binding AccountAccent}" BorderThickness="3,0,0,0" Padding="4,0,2,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding AccountName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding AccountName}" />
+                                            <TextBlock Text="{Binding FolderPath}" FontSize="9" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderPath}" Visibility="{DynamicResource SaarFolderDetailVisibility}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:Name="SenderColumn" Header="Absender" Binding="{Binding Sender}" SortMemberPath="Sender" Width="125" MinWidth="90" />
+                            <DataGridTemplateColumn x:Name="SubjectColumn" Header="Betreff" SortMemberPath="Subject" Width="*" MinWidth="115">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" FontWeight="{Binding FontWeight}" VerticalAlignment="Center">
+                                        <TextBlock.ToolTip><StackPanel>
+                                            <TextBlock Text="{Binding Subject}" MaxWidth="580" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding OfflineLabel}" Foreground="{DynamicResource SaarMuted}" />
+                                        </StackPanel></TextBlock.ToolTip>
+                                    </TextBlock>
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:Name="DateColumn" Header="Datum / Uhrzeit" Binding="{Binding DateLabel}" SortMemberPath="Date" Width="158" MinWidth="150" />
+                            <DataGridTextColumn x:Name="SizeColumn" Header="Größe" Binding="{Binding SizeLabel}" SortMemberPath="Size" Width="76" MinWidth="65" />
+                            <DataGridTemplateColumn x:Name="AttachmentColumn" Header="Anhang" Width="56" MinWidth="48" SortMemberPath="HasAttachments">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="📎" FontFamily="Segoe UI Emoji" HorizontalAlignment="Center" ToolTip="Nachricht mit Anhang">
+                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasAttachments}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                </TextBlock></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn x:Name="FlagColumn" Header="Kennz." Width="60" MinWidth="50" SortMemberPath="IsFlagged">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="⚑" Foreground="{DynamicResource SaarDanger}" FontSize="14" HorizontalAlignment="Center" ToolTip="Wichtige Nachricht – gekennzeichnet">
+                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsFlagged}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                </TextBlock></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn x:Name="RecipientColumn" Header="Empfänger" Width="145" MinWidth="95" SortMemberPath="Recipients" Visibility="Collapsed">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Recipients}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Recipients}" VerticalAlignment="Center"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:Name="FolderColumn" Header="Ordner" Width="115" MinWidth="75" Binding="{Binding FolderPath}" SortMemberPath="FolderPath" Visibility="Collapsed"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DockPanel Grid.Row="1" Margin="2,3,2,0" LastChildFill="True">
+                        <Button x:Name="CancelMailboxActionButton" DockPanel.Dock="Right" Content="Abbrechen" Padding="7,2" MinHeight="25" Visibility="Collapsed"
+                                Click="CancelMailboxAction_Click" ToolTip="Nach dem laufenden Abschnitt anhalten. Unklare Serverantworten werden getrennt ausgewiesen." />
+                        <ProgressBar x:Name="MailboxProgress" DockPanel.Dock="Left" Width="55" Height="8" Visibility="Collapsed" VerticalAlignment="Center"
+                                     Margin="2,0,6,0" AutomationProperties.Name="Fortschritt der Ordneraktion" />
+                        <Button x:Name="LoadOlderButton" DockPanel.Dock="Right" Content="Ältere laden" Padding="9,3" MinHeight="27" Click="LoadOlder_Click" IsEnabled="False" ToolTip="Die nächste Seite älterer Nachrichten laden. Bereits angezeigte Nachrichten werden nicht dupliziert." />
+                        <Button x:Name="CancelSmartLoadButton" DockPanel.Dock="Right" Content="Abruf stoppen" Padding="6,2" MinHeight="23"
+                                Click="CancelSmartLoad_Click" Visibility="Collapsed" ToolTip="Laufenden Abruf oder Serversuche abbrechen. Bereits geladene Nachrichten bleiben erhalten." />
+                        <ProgressBar x:Name="FetchProgress" DockPanel.Dock="Left" Width="70" Height="8" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Center" Margin="4,0,8,0" />
+                        <TextBlock x:Name="LastRefreshLabel" Text="Noch nicht abgerufen" FontSize="10" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center" ToolTip="Zeitpunkt des letzten erfolgreich abgeschlossenen Abrufs." />
+                    </DockPanel>
+                    <Border x:Name="NoAccountState" Visibility="Collapsed" Background="{DynamicResource SaarPanel}" Padding="24" Margin="0,38,0,0">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="330">
+                            <Border Width="58" Height="58" CornerRadius="16" Background="{DynamicResource SaarInfoFill}" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <TextBlock Text="✉" FontSize="29" Foreground="{DynamicResource SaarAccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Willkommen bei SaarOSS Mail" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource SaarInk}" TextAlignment="Center" />
+                            <TextBlock Text="Richte dein E-Mail-Konto ein, um echte Nachrichten sicher abzurufen und zu versenden. Es werden keine Demo- oder Beispieldaten geladen." FontSize="12" Foreground="{DynamicResource SaarMuted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,9,0,16" />
+                            <Button Content="＋  E-Mail-Konto hinzufügen" Style="{StaticResource PrimaryButton}" Click="AddAccount_Click"
+                                    ToolTip="Ein echtes E-Mail-Konto verbinden. Die Zugangsdaten werden geschützt im Windows-Anmeldeinformationsspeicher abgelegt." />
+                        </StackPanel>
+                    </Border>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Secure reader -->
+            <Border x:Name="ReaderPanel" Grid.Column="0" Grid.Row="2" design:AppearanceTheme.Area="Reader" Background="{DynamicResource SaarPanel}" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Padding="12,8">
+                <Grid ClipToBounds="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid x:Name="ReaderHeader" Margin="0,0,0,5" AutomationProperties.Name="Sicherer Lesebereich">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,0,4">
+                            <TextBlock x:Name="ReaderSubject" Text="Wähle eine Nachricht aus, um sie zu lesen." FontSize="18" FontWeight="Bold" Foreground="{DynamicResource SaarInk}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            <DockPanel>
+                                <TextBlock x:Name="ReaderDate" DockPanel.Dock="Right" FontSize="10" Foreground="{DynamicResource SaarMuted}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ReaderFrom" FontSize="12" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" ContextMenuOpening="AddressContext_Opening"><TextBlock.ContextMenu><ContextMenu /></TextBlock.ContextMenu></TextBlock>
+                            </DockPanel>
+                            <TextBlock x:Name="ReaderRecipients" FontSize="11" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" ContextMenuOpening="AddressContext_Opening"><TextBlock.ContextMenu><ContextMenu /></TextBlock.ContextMenu></TextBlock>
+                        </StackPanel>
+                        <Button x:Name="ReaderSafety" Grid.Row="1" Background="{DynamicResource SaarInfoFill}" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" Padding="8,3"
+                                Margin="0" MinHeight="0" HorizontalContentAlignment="Stretch" Click="PhishingProtection_Click"
+                                ToolTip="Lokale Phishing-Hinweise, Empfehlungen und technische Einzelheiten für diese Nachricht öffnen.">
+                            <StackPanel>
+                                <TextBlock x:Name="SafetyHeadline" Text="ⓘ  Nicht geprüft" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource SaarInfo}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="SafetyDetails" Text="HTML, Skripte, externe Bilder und Tracking werden nicht geladen." FontSize="10" Foreground="{DynamicResource SaarSuccess}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <DockPanel x:Name="ReaderOpenPgpPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,3,0,0">
+                            <Button x:Name="DecryptOpenPgpButton" DockPanel.Dock="Right" Content="Entschlüsseln …" Padding="6,2" MinHeight="24" FontSize="11"
+                                    Click="DecryptOpenPgp_Click" ToolTip="Einen privaten Schlüssel auswählen und diese Nachricht lokal entschlüsseln." />
+                            <Button DockPanel.Dock="Right" Content="OpenPGP-Schlüssel …" Padding="6,2" MinHeight="24" FontSize="11"
+                                    Click="OpenPgpCenter_Click" ToolTip="Das SaarOSS Verschlüsselungszentrum für eigene und öffentliche Schlüssel öffnen." />
+                            <TextBlock x:Name="ReaderOpenPgpStatus" Foreground="{DynamicResource SaarInk}" FontSize="11"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                        </DockPanel>
+                    </Grid>
+                    <TextBox x:Name="ReaderBody" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" ContextMenuOpening="ReaderMenu_Opening"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                             BorderThickness="0" Background="{DynamicResource SaarPanel}" Foreground="{DynamicResource SaarInk}" FontSize="13" Padding="2"
+                             AutomationProperties.Name="Nachrichtentext" />
+                    <Border x:Name="AttachmentPanel" Grid.Row="2" Background="{DynamicResource SaarInput}" BorderBrush="{DynamicResource SaarLine}" BorderThickness="1" CornerRadius="8" Padding="8,2" Margin="0,4,0,0" Visibility="Collapsed" ContextMenuOpening="ReaderMenu_Opening">
+                        <Border.ContextMenu><ContextMenu /></Border.ContextMenu>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Anhang-Wächter öffnen" FontSize="11" Padding="6,2" MinHeight="24" Margin="6,0,0,0"
+                                    Click="AttachmentWatcher_Click" ToolTip="Alle Anlagen, Dateitypen und lokale Warnhinweise ansehen. Dateien werden nur nach deiner Auswahl gespeichert und niemals automatisch geöffnet." />
+                            <TextBlock x:Name="AttachmentSummary" FontSize="11" Foreground="{DynamicResource SaarInk}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <Expander x:Name="ProtectionFileExpander" Grid.Row="3" IsExpanded="False" Expanded="ProtectionFileExpander_Changed" Collapsed="ProtectionFileExpander_Changed" Background="{DynamicResource SaarRaised}" Foreground="{DynamicResource SaarInk}" Padding="10,5" Margin="0,4,0,0" ToolTip="SaarOSS Mail-Schutzakte auf- oder zuklappen. Die Auswahl wird gespeichert.">
+                        <Expander.Header>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="SaarOSS Mail-Schutzakte" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ProtectionCompactSummary" Grid.Column="1" Text="Noch keine Nachricht geprüft · Prüfergebnisse sind keine Sicherheitsgarantie." FontSize="10" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" Margin="12,0,6,0" VerticalAlignment="Center" ToolTip="Kurze Sicherheitszusammenfassung. Auffälligkeiten bleiben auch im eingeklappten Zustand sichtbar." />
+                                <TextBlock x:Name="AnalysisStatus" Grid.Column="2" Text="Bereit" FontSize="10" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Expander.Header>
+                        <DockPanel Margin="8,0,4,3">
+                            <WrapPanel x:Name="ProtectionActions" DockPanel.Dock="Bottom">
+                                <Button Content="Link-Wächter" FontSize="11" Padding="6,2" MinHeight="24" Click="LinkWatcher_Click" ToolTip="Erkannte Links und mögliche Weiterleitungen lokal untersuchen. Es werden keine Internetadressen aufgerufen." />
+                                <Button Content="Kontakt-Wächter" FontSize="11" Padding="6,2" MinHeight="24" Click="ContactWatcher_Click" ToolTip="Tatsächliche Adressen mit lokal gespeicherten Kontakten vergleichen." />
+                                <Button x:Name="ProtectionAttachmentButton" Content="Anhang-Wächter" FontSize="11" Padding="6,2" MinHeight="24" Click="AttachmentWatcher_Click" ToolTip="Anlagen der ausgewählten Nachricht kontrolliert untersuchen. Die Funktion ist verfügbar, sobald eine geöffnete Nachricht einen Anhang hat." />
+                                <Button Content="Phishing-Schutz" FontSize="11" Padding="6,2" MinHeight="24" Click="PhishingProtection_Click"
+                                        ToolTip="Lokale Warnhinweise, Empfehlungen und ungeprüfte technische Angaben ansehen." />
+                            </WrapPanel>
+                            <StackPanel>
+                                <TextBlock x:Name="AnalysisText" Text="Nachrichten werden lokal ausgewertet. Technische Hinweise beweisen nicht, von wem eine Nachricht stammt." FontSize="11" Foreground="{DynamicResource SaarMuted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" />
+                                <Expander x:Name="ProtectionOpenPgp" Header="OpenPGP-Prüfung" Visibility="Collapsed"
+                                          ToolTip="Signatur, Schlüsselidentität und Details zur Entschlüsselung getrennt anzeigen.">
+                                    <TextBlock x:Name="ProtectionOpenPgpText" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource SaarInk}" />
+                                </Expander>
+                            </StackPanel>
+                        </DockPanel>
+                    </Expander>
+                </Grid>
+            </Border>
+            <GridSplitter x:Name="ContentSplitter" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="1" Height="7" HorizontalAlignment="Stretch" Background="{DynamicResource SaarEdge}" ShowsPreview="True" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Cursor="SizeNS" DragCompleted="PaneSplitter_DragCompleted" ToolTip="Höhe der Nachrichtenliste und des Lesebereichs ändern." />
+            </Grid>
+        </Grid>
+
+        <!-- Footer -->
+        <Grid Grid.Row="4" Margin="4,7,4,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Projektinitiator &amp; Projektleitung: Michael Nicola  ·  KI-Programmierassistenz: ChatGPT (OpenAI)" FontSize="11" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock FontSize="11" Foreground="{DynamicResource SaarMuted}" VerticalAlignment="Center"><Run Text="Freie Software  ·  Lizenz: " /><Hyperlink NavigateUri="https://www.gnu.org/licenses/gpl-3.0.html" RequestNavigate="Website_RequestNavigate" ToolTip="Vollständigen Text der GNU General Public License Version 3 anzeigen.">GNU GPL 3.0</Hyperlink></TextBlock>
+                <TextBlock x:Name="VersionLabel" Text="Version" FontSize="10" Foreground="{DynamicResource SaarMuted}" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

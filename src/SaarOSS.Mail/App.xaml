@@ -1,0 +1,301 @@
+<!-- SaarOSS Mail - Copyright (C) 2026 Michael Nicola | AI programming assistance: ChatGPT (OpenAI) | SPDX-License-Identifier: GPL-3.0-only -->
+<Application x:Class="SaarOSS.Mail.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Style x:Key="SaarFocusVisual">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border BorderBrush="{DynamicResource SaarFocus}" BorderThickness="2" CornerRadius="3" Margin="1" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Background" Value="{DynamicResource SaarPanel}" />
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTipService.ShowDuration" Value="20000" />
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter x:Name="ButtonContent" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontFamily="{TemplateBinding FontFamily}"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"
+                                              TextElement.FontWeight="{TemplateBinding FontWeight}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource SaarHover}"/>
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource SaarFocus}"/>
+                                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource SaarInk}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource SaarPressed}"/>
+                                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource SaarOnSelected}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource SaarDisabled}" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource SaarEdge}" />
+                                <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource SaarDisabledInk}" />
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{DynamicResource SaarAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource SaarOnAccent}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarAccent}" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource SaarInput}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}"/>
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Background" Value="{DynamicResource SaarInput}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource SaarInput}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="MinHeight" Value="27"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="DropDownToggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{DynamicResource SaarInput}" BorderBrush="{DynamicResource SaarEdge}" BorderThickness="1" CornerRadius="3">
+                                            <Path Stroke="{DynamicResource SaarInk}" Data="M0,0 L4,4 L8,0" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Border Padding="{TemplateBinding Padding}" Margin="1,1,24,1" IsHitTestVisible="False">
+                                <ContentPresenter x:Name="Display" Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" BorderThickness="0" Padding="{TemplateBinding Padding}"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}" Margin="1,1,24,1" VerticalContentAlignment="Center"/>
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom"
+                                   AllowsTransparency="True" Focusable="False">
+                                <Border Background="{DynamicResource SaarPanel}" BorderBrush="{DynamicResource SaarEdge}" BorderThickness="1"
+                                        MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter TargetName="Display" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource SaarDisabledInk}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Choice" Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Choice" Property="Background" Value="{DynamicResource SaarSelected}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SaarOnSelected}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource SaarPanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource SaarPanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="RowBackground" Value="{DynamicResource SaarPanel}"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource SaarLine}"/>
+            <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource SaarLine}"/>
+        </Style>
+        <Style TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource SaarPanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="{DynamicResource SaarPanel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Tab" Padding="{TemplateBinding Padding}" Margin="0,0,2,0"
+                                Background="{DynamicResource SaarRaised}" BorderBrush="{DynamicResource SaarEdge}" BorderThickness="1" CornerRadius="4,4,0,0">
+                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource SaarSelected}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SaarOnSelected}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="{DynamicResource SaarRaised}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+            <Setter Property="MaxWidth" Value="440"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value><DataTemplate><ContentPresenter Content="{Binding}"><ContentPresenter.Resources>
+                    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+                </ContentPresenter.Resources></ContentPresenter></DataTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ProgressBar">
+            <Setter Property="Background" Value="{DynamicResource SaarRaised}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarAccentInk}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SaarEdge}"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource SaarInk}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SaarFocusVisual}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Box" Width="14" Height="14" VerticalAlignment="Center" CornerRadius="2"
+                                    Background="{DynamicResource SaarInput}" BorderBrush="{DynamicResource SaarEdge}" BorderThickness="1">
+                                <Path x:Name="Check" Visibility="Collapsed" Data="M2,6 L5,9 L10,3"
+                                      Stroke="{DynamicResource SaarAccentInk}" StrokeThickness="1.8"/>
+                            </Border>
+                            <ContentPresenter x:Name="Caption" Margin="5,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasContent" Value="False"><Setter TargetName="Caption" Property="Visibility" Value="Collapsed"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>
+                            <Trigger Property="IsChecked" Value="{x:Null}">
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Check" Property="Data" Value="M2,6 L10,6"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource SaarFocus}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource SaarDisabledInk}"/>
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource SaarDisabled}"/>
+                                <Setter TargetName="Check" Property="Stroke" Value="{DynamicResource SaarDisabledInk}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SaarScrollEnd" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource SaarMuted}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="{DynamicResource SaarRaised}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SaarScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <DockPanel Background="{DynamicResource SaarRaised}">
+                            <RepeatButton x:Name="Start" DockPanel.Dock="Top" Height="14" Content="⌃" Command="ScrollBar.LineUpCommand" Style="{StaticResource SaarScrollEnd}"/>
+                            <RepeatButton x:Name="End" DockPanel.Dock="Bottom" Height="14" Content="⌄" Command="ScrollBar.LineDownCommand" Style="{StaticResource SaarScrollEnd}"/>
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton><RepeatButton x:Name="PageBack" Command="ScrollBar.PageUpCommand" Style="{StaticResource SaarScrollPage}"/></Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton><RepeatButton x:Name="PageForward" Command="ScrollBar.PageDownCommand" Style="{StaticResource SaarScrollPage}"/></Track.IncreaseRepeatButton>
+                                <Track.Thumb><Thumb>
+                                    <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                        <Border Background="{DynamicResource SaarEdge}" Margin="3,2" CornerRadius="3"/>
+                                    </ControlTemplate></Thumb.Template>
+                                </Thumb></Track.Thumb>
+                            </Track>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="Start" Property="DockPanel.Dock" Value="Left"/>
+                                <Setter TargetName="End" Property="DockPanel.Dock" Value="Right"/>
+                                <Setter TargetName="Start" Property="Width" Value="16"/>
+                                <Setter TargetName="End" Property="Width" Value="16"/>
+                                <Setter TargetName="Start" Property="Content" Value="‹"/>
+                                <Setter TargetName="End" Property="Content" Value="›"/>
+                                <Setter TargetName="Start" Property="Command" Value="ScrollBar.LineLeftCommand"/>
+                                <Setter TargetName="End" Property="Command" Value="ScrollBar.LineRightCommand"/>
+                                <Setter TargetName="PageBack" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+                                <Setter TargetName="PageForward" Property="Command" Value="ScrollBar.PageRightCommand"/>
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Hyperlink"><Setter Property="Foreground" Value="{DynamicResource SaarAccentInk}"/></Style>
+    </Application.Resources>
+</Application>

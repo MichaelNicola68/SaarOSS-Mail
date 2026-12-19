@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SaarOSS.Mail.Core/SaarOSS.Mail.Core.csproj" />
+  <Project Path="SaarOSS.Mail.Platform.Desktop/SaarOSS.Mail.Platform.Desktop.csproj" />
+  <Project Path="SaarOSS.Mail.Transport/SaarOSS.Mail.Transport.csproj" />
+  <Project Path="SaarOSS.Mail.Desktop.Avalonia/SaarOSS.Mail.Desktop.Avalonia.csproj" />
+  <Project Path="../tools/AvaloniaChecks/AvaloniaChecks.csproj" />
+</Solution>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SaarOSS.Mail</AssemblyName>
+    <RootNamespace>SaarOSS.Mail</RootNamespace>
+    <Version>0.2.8-alpha1</Version>
+    <ApplicationIcon>Assets\saaross-mail.ico</ApplicationIcon>
+    <Product>SaarOSS Mail</Product>
+    <Company>SaarOSS</Company>
+    <Authors>Michael Nicola; ChatGPT (OpenAI)</Authors>
+    <Copyright>Copyright (C) 2026 Michael Nicola</Copyright>
+    <Description>Deutschsprachiges, sicherheitsorientiertes Open-Source-E-Mail-Programm für Windows.</Description>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <RepositoryUrl>https://saaross.de</RepositoryUrl>
+    <FileVersion>0.2.8.0</FileVersion>
+    <AssemblyVersion>0.2.8.0</AssemblyVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SaarOSS.Mail.Core\SaarOSS.Mail.Core.csproj" />
+    <ProjectReference Include="..\SaarOSS.Mail.Transport\SaarOSS.Mail.Transport.csproj" />
+    <ProjectReference Include="..\SaarOSS.Mail.Platform.Desktop\SaarOSS.Mail.Platform.Desktop.csproj" />
+    <Using Include="SaarOSS.Mail.Services.ImapReadSupport" Static="true" />
+    <Resource Include="Assets\saaross-mail.ico" />
+    <Content Include="Assets\saaross-mail.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="UpdatePublicKey.pem" Condition="Exists('UpdatePublicKey.pem')" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

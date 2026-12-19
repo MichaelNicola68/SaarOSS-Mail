@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RestoreSources>$(MSBuildProjectDirectory)/lib</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Installation.cs;Gegenprobe.cs" />
+    <Reference Include="lib/*.dll"><Private>true</Private></Reference>
+  </ItemGroup>
+</Project>

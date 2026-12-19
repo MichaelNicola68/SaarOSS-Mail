@@ -1,0 +1,20 @@
+SaarOSS Mail Avalonia 0.5.0-alpha2.1 – Windows-Prüfpaket v2
+
+1. Das ZIP vollständig in einen neuen lokalen Ordner entpacken.
+2. Pruefung-starten.bat per Doppelklick öffnen und im Menü auswählen.
+3. Die Konsole zeigt den Pfad zum lokalen Prüfbericht an.
+
+Für die noch offenen Prüfungen sind die Menüpunkte 2 (NuGet) und
+3 (Installation) vorgesehen. Menüpunkt 5 kontrolliert alle
+Installationsdateien ohne Administratorabfrage und ohne Installation.
+
+Für den Installationslauf ist ein neues, getrenntes Windows-Testkonto
+vorgesehen. Im Menü zuerst ISOLIERT eingeben und danach die offizielle
+Windows-Administratorabfrage selbst bestätigen.
+
+BEDIENUNG.md enthält die genaue Anleitung, die manuellen Prüfschritte
+und die Bedeutung der Statusmeldungen.
+
+Michael Nicola · Projektinitiator und Projektleitung
+ChatGPT (OpenAI) · KI-Programmierassistenz
+SaarOSS.de · GNU GPL Version 3.0

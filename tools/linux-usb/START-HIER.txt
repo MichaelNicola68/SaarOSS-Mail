@@ -1,0 +1,17 @@
+SaarOSS Mail Avalonia · USB-Paket für Linux Mint x64
+
+1. Öffne diesen Ordner auf dem Mint-PC mit dem Dateimanager.
+2. Öffne dort ein Terminal. Die Installation mit vorhandenen Abhängigkeiten startet mit
+   sh install.sh
+3. Öffne SaarOSS Mail Avalonia im Mint-Anwendungsmenü.
+4. Erstelle bei Bedarf den lokalen Prüfbericht mit
+   sh diagnose.sh
+   Der Pfad zum Bericht wird angezeigt. Du kannst einen vorhandenen Ausgabeordner angeben.
+
+INSTALLATION.md enthält den Prüfbefehl ohne Installation und den Start des portablen Pakets.
+PRUEFPLAN.md beschreibt die Funktionsabnahme mit getrennten synthetischen Testdaten.
+DEINSTALLATION.md erläutert die Entfernung des DEB-Pakets mit Datenerhalt.
+
+Michael Nicola · Projektinitiator und Projektleitung
+ChatGPT (OpenAI) · KI-Programmierassistenz
+SaarOSS.de · GNU GPL Version 3.0

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="[12.2.1]" />
+    <ProjectReference Include="../../src/SaarOSS.Mail.Desktop.Avalonia/SaarOSS.Mail.Desktop.Avalonia.csproj" />
+  </ItemGroup>
+</Project>

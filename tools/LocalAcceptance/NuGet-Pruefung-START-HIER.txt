@@ -1,0 +1,41 @@
+SaarOSS Mail Avalonia 0.5.0-alpha2.1 – NuGet-Sicherheitsprüfung v3
+
+1. Das ZIP vollständig in einen leeren Ordner entpacken.
+2. NuGet-Pruefung-starten.bat per Doppelklick öffnen.
+3. Für den Internetabruf NUGET eingeben und mit Eingabe bestätigen.
+4. Den am Ende angezeigten lokalen Prüfbericht öffnen.
+
+Voraussetzungen sind Windows, ein bereits installiertes .NET SDK ab
+9.0.300 und Internetzugang zu den offiziellen NuGet-Sicherheitsdaten.
+Die Prüfung läuft mit normalen Benutzerrechten. Falls Windows die
+Ausführung blockiert, gilt die Prüfung als offen.
+
+Die Prüfung vergleicht den verifizierten Abhängigkeitsbestand von
+Windows x64 und Linux x64 mit den offiziellen Sicherheitsdaten.
+Abhaengigkeiten.tsv unterscheidet direkte und transitive Pakete,
+die Auslieferung, zusätzliche Auflösungspakete und die .NET-Laufzeit.
+Build-Nachweis.json enthält die Prüfsummen der beiden Originalpakete
+und ihrer Laufzeitmetadaten.
+
+Zuerst bestätigt die Microsoft-CLI den vollständigen Paketbestand.
+Danach prüft das Skript den vollständigen Live-Abruf von Basis und
+Aktualisierungsdaten. Das offizielle dotnet package list beziehungsweise
+dotnet list package prüft beide Plattformen zusätzlich mit
+--vulnerable und --include-transitive. Als Sicherheitsquelle dient
+https://data.nuget.org/v3/index.json. Der Live-Lauf beginnt mit einem
+frischen HTTP-Cache in seinem eigenen temporären Arbeitsordner.
+
+Die Prüfung lädt keine Projektpakete herunter und benötigt keine
+Anmeldung. Programm, Installer, Paketversionen und persönliche Profile
+werden bei der Prüfung nicht verändert. Die Berichte und vollständigen
+Werkzeugausgaben bleiben im temporären Arbeitsordner.
+
+Rückgabecodes für den Live-Lauf
+0  Beide Prüfer vollständig, kein bekannter Treffer im geprüften Bestand.
+1  Mindestens eine bekannte Schwachstelle gemeldet.
+2  Der Internetabruf wurde abgebrochen, keine Live-Prüfung ausgeführt.
+3  Die Prüfung war fehlerhaft oder unvollständig. Den Bericht prüfen.
+
+Michael Nicola · Projektinitiator und Projektleitung
+ChatGPT (OpenAI) · KI-Programmierassistenz
+SaarOSS.de · GNU GPL Version 3.0

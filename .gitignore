@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+artifacts/
+.vs/
+*.user
+*.suo
+# Private release-signing material must never enter source control.
+*.pfx
+*.p12
+release-private.pem
+*-private-key.pem
+*.sig.bin
+# Locally generated release packages and rollback/test files.
+artifacts/
+*.tmp
