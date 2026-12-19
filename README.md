@@ -4,7 +4,15 @@ SaarOSS Mail ist ein deutschsprachiger E-Mail-Client für Windows x64 und Linux 
 
 ## Downloads
 
-Im Bereich **Releases** findest du das Windows-Installer-ZIP, die portable Windows-Ausgabe, das Linux-Mint-USB-ZIP mit DEB und TAR.GZ, die PDF-Anleitung und die SHA-256-Prüfsummen.
+**[Beta 1 herunterladen](https://github.com/MichaelNicola68/SaarOSS-Mail/releases/tag/v0.9.0-beta1)** · Windows x64 und Linux Mint x64. Mit PDF-Anleitung, Quellcode und Prüfsummen.
+
+## Ein Blick in SaarOSS Mail
+
+![SaarOSS Mail Beta 1 mit Posteingang und geöffneter Beispielnachricht](docs/bilder/beta1/01-Posteingang.png)
+
+[Nachrichteneditor](docs/bilder/beta1/02-Nachricht-verfassen.png) · [Offline-Zentrum](docs/bilder/beta1/03-Offline-Zentrum.png) · [Dunkler Posteingang](docs/bilder/beta1/04-Posteingang-Dunkel.png)
+
+Die Programmaufnahmen zeigen ein Demo-Postfach mit erfundenen Nachrichten.
 
 ## Aus dem Quellcode bauen
 
