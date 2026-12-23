@@ -115,7 +115,8 @@ internal sealed partial class ArchiveWindow
                 (action != MessageAction.Restore || folder.Role is MailboxRole.Inbox or MailboxRole.Custom or MailboxRole.Archive));
     }
 
-    private string? MessageActionRestriction(MessageAction action, OfflineMailHeader? row = null, OfflineFolderScope? folder = null)
+    private string? MessageActionRestriction(MessageAction action, OfflineMailHeader? row = null, OfflineFolderScope? folder = null,
+        bool readOnSwitch = false)
     {
         if (MessageActionBaseRestriction is { } reason) return reason;
         MailboxIdentity[] sources;
@@ -138,7 +139,9 @@ internal sealed partial class ArchiveWindow
             if (!_liveAccounts.Any(account => account.Id == source.AccountId && !account.Paused))
                 return "Das betroffene Konto ist nicht verfügbar oder pausiert.";
             var page = _livePages.GetValueOrDefault(new(source.AccountId, source.Path));
-            if (page?.Identity != source || page.Actions is not { } support) return "Rufe den betroffenen Ordner erneut ab.";
+            if (page?.Identity != source) return "Rufe den betroffenen Ordner erneut ab.";
+            if (readOnSwitch && page.FromCache && action == MessageAction.Read && page.Actions is null) continue;
+            if (page.Actions is not { } support) return "Rufe den betroffenen Ordner erneut ab.";
             var role = Role(source);
             if (action == MessageAction.EmptyTrash && role != MailboxRole.Trash) return "Öffne den Papierkorb.";
             if (action == MessageAction.EmptyTrash && support.Purge != TrashPurgeSupport.Available)
@@ -157,17 +160,11 @@ internal sealed partial class ArchiveWindow
     }
 
     private async Task RunMessageActionAsync(MessageAction action, OfflineMailHeader? row = null, OfflineFolderScope? folder = null,
-        bool displayedOnly = false)
+        bool readOnSwitch = false)
     {
-        if (_transport is not ILiveMailboxActions transport || MessageActionRestriction(action, row, folder) is not null) return;
+        if (_transport is not ILiveMailboxActions transport || MessageActionRestriction(action, row, folder, readOnSwitch) is not null) return;
         var revision = _navigationRevision;
         var selected = WholeFolder(action) ? [] : ActionSelection(row);
-        bool StillDisplayed() => action == MessageAction.Read && row is not null && selected.Length == 1 &&
-            selected[0].Identity == row.Summary.Identity && _displayedLiveIdentity == row.Summary.Identity &&
-            _selection.Count == 0 && ReferenceEquals(row, _messages.SelectedItem) && _rows.Contains(row) &&
-            _mailPreferences.MarkReadAfterDisplay && _readerPanel.IsEffectivelyVisible && _layout.ReaderPosition != "Hidden" &&
-            _liveReader is { IsCancellationRequested: false } && IsActive && !OwnedWindows.Any();
-        if (displayedOnly && !StillDisplayed()) return;
         var active = (folder ?? _liveFolder) is { } key ? _livePages.GetValueOrDefault(key)?.Identity : null;
         var sourceRole = action switch
         {
@@ -217,7 +214,7 @@ internal sealed partial class ArchiveWindow
                 var account = FindAccount(source);
                 var support = await transport.InspectMailboxActionsAsync(account, source, token);
                 var sourceKey = new OfflineFolderScope(source.AccountId, source.Path);
-                if (_livePages.TryGetValue(sourceKey, out var page) && page.Identity == source)
+                if (_livePages.TryGetValue(sourceKey, out var page) && page.Identity == source && !page.FromCache)
                     _livePages[sourceKey] = page with { Actions = support };
                 if (action == MessageAction.EmptyTrash && support.Purge != TrashPurgeSupport.Available)
                     throw new MailboxRequestException(ReadOnlyMailTransport.TrashPurgeRestriction(support.Purge));
@@ -242,7 +239,7 @@ internal sealed partial class ArchiveWindow
                 return;
             }
             token.ThrowIfCancellationRequested();
-            if (revision != _navigationRevision || !CanConnect || _closing || (displayedOnly && !StillDisplayed())) { resultText = "Die Ansicht hat sich geändert. Aktion abgebrochen."; return; }
+            if (revision != _navigationRevision || !CanConnect || _closing) { resultText = "Die Ansicht hat sich geändert. Aktion abgebrochen."; return; }
             var operation = action switch
             {
                 MessageAction.Read or MessageAction.ReadAll => MailboxAction.Read, MessageAction.Unread => MailboxAction.Unread,
@@ -272,6 +269,11 @@ internal sealed partial class ArchiveWindow
                 missing += outcome.Missing;
                 uncertain += outcome.Uncertain;
                 attempted += outcome.Total - outcome.NotAttempted;
+                if (readOnSwitch && outcome is { Complete: true, Confirmed: 1 } && row is not null)
+                {
+                    refresh.Remove(snapshot.Mailbox);
+                    await UpdateReadCopyAsync(row.Summary);
+                }
                 foreach (var receipt in receipts)
                 {
                     _previousLocations.Remove(receipt.Source);
@@ -311,7 +313,8 @@ internal sealed partial class ArchiveWindow
                     {
                         RenderNavigation();
                         ApplyLiveRows();
-                        _activity.Text = $"{confirmed:N0} von {total:N0} bestätigt · {missing:N0} fehlen · {uncertain:N0} unklar · {total - confirmed - missing - uncertain:N0} ohne bestätigte Bearbeitung. {resultText}";
+                        if (!readOnSwitch || uncertain > 0 || missing > 0 || confirmed == 0)
+                            _activity.Text = $"{confirmed:N0} von {total:N0} bestätigt · {missing:N0} fehlen · {uncertain:N0} unklar · {total - confirmed - missing - uncertain:N0} ohne bestätigte Bearbeitung. {resultText}";
                     }
                     else _activity.Text = resultText;
                     RefreshAvailability();

@@ -28,13 +28,19 @@ public sealed record OfflineLimits
 
 public sealed record OfflineFolder(string AccountId, string Path, MailboxRole Role, bool Enabled = true,
     bool SaveAttachments = false, uint UidValidity = 0, DateTimeOffset? LastComplete = null, DateTimeOffset? LastAttempt = null,
-    OfflineSyncState Status = OfflineSyncState.Never, int? ServerCount = null);
+    OfflineSyncState Status = OfflineSyncState.Never, int? ServerCount = null)
+{
+    public string? PageCopyOwner { get; init; }
+}
 
 public enum OfflineSyncState { Never, Running, Complete, Partial, Failed }
 public enum OfflineAvailability { HeadersOnly, Content, OpenPgp }
 
 public sealed record OfflineMailHeader(MailSummary Summary, DateTimeOffset StoredAt, OfflineAvailability Availability,
-    string[] AvailableAttachments, bool Stale = false);
+    string[] AvailableAttachments, bool Stale = false)
+{
+    public bool PartialText { get; init; }
+}
 
 public sealed record OfflineMailBody(SafeMessageContent? SafeText, MessageSafetyReport? SafetyHeaders, byte[]? CipherMime = null);
 

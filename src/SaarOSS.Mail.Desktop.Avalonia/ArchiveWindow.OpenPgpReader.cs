@@ -94,8 +94,10 @@ internal sealed partial class ArchiveWindow
             }
             finally { _storeAccess.Release(); }
         }
-        if (!CanConnect || _transport is not ReadOnlyMailTransport transport ||
-            _liveAccounts.FirstOrDefault(item => item.Id == identity.Mailbox.AccountId && !item.Paused) is not { } account)
+        var account = _liveAccounts.FirstOrDefault(item => item.Id == identity.Mailbox.AccountId);
+        if (account is not null && await ReadCachedBodyAsync(account, identity, token, original: true) is
+            { Body: { CipherMime: not null } cached }) return cached;
+        if (!CanConnect || _transport is not ReadOnlyMailTransport transport || account is null || account.Paused)
             throw new InvalidOperationException("Das Konto ist offline oder nicht verfügbar.");
         using var request = CancellationTokenSource.CreateLinkedTokenSource(_network.Token, token);
         return await transport.ReadProtectedOriginalAsync(account, identity, request.Token, CertificatePromptFor(owner, account.Email));

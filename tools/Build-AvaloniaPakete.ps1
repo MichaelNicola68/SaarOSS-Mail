@@ -6,6 +6,7 @@ param(
     [switch]$VorhandeneBuilds,
     [switch]$NurKandidat,
     [switch]$NurWindows,
+    [switch]$OhneLinuxUsb,
     [string]$Arbeitsverzeichnis = '',
     [string]$Ausgabeverzeichnis = '',
     [string]$DotnetPath = 'dotnet.exe'
@@ -174,7 +175,7 @@ foreach ($rid in $rids) {
     [IO.File]::Move($temporary,$zip,$true)
     $packages += $zip
 
-    if ($rid -eq 'linux-x64') {
+    if ($rid -eq 'linux-x64' -and !$OhneLinuxUsb) {
         $usb = Join-Path $deployment "SaarOSS-Mail-$version-Avalonia-Linux-USB.zip"
         & python (Join-Path $repo 'tools\Linux-USB.py') $zip $version $usb
         if ($LASTEXITCODE) { throw 'Linux-Mint-USB-Paket konnte nicht erstellt werden.' }

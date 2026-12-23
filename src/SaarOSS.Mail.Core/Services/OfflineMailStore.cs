@@ -124,18 +124,46 @@ public sealed partial class OfflineMailStore(string directory, ILocalDataProtect
     }, (OfflineMailBody?)null);
 
     public void SaveBatch(string account, string path, uint validity,
-        IReadOnlyList<(MailSummary Summary, OfflineMailBody? Body)> batch, OfflineLimits limits, CancellationToken token = default)
+        IReadOnlyList<(MailSummary Summary, OfflineMailBody? Body)> batch, OfflineLimits limits, CancellationToken token = default) =>
+        SaveMessages(account, path, validity, batch, limits, token, null, null);
+
+    internal void SavePageCopies(OfflineFolder target, IReadOnlyList<(MailSummary Summary, OfflineMailBody? Body)> batch,
+        OfflineLimits limits, CancellationToken token, (uint First, uint Last, HashSet<uint> Present)? range = null) =>
+        SaveMessages(target.AccountId, target.Path, target.UidValidity, batch, limits, token, target, range);
+
+    private void SaveMessages(string account, string path, uint validity,
+        IReadOnlyList<(MailSummary Summary, OfflineMailBody? Body)> batch, OfflineLimits limits, CancellationToken token,
+        OfflineFolder? pageTarget, (uint First, uint Last, HashSet<uint> Present)? range)
     {
-        if (batch.Count is < 1 or > 200) throw new ArgumentOutOfRangeException(nameof(batch));
+        if (batch.Count > 200 || batch.Count == 0 && pageTarget is null) throw new ArgumentOutOfRangeException(nameof(batch));
         if (validity == 0 || batch.Any(item => item.Summary.AccountId != account || item.Summary.FolderPath != path ||
             item.Summary.UidValidity != validity || item.Summary.Uid == 0))
             throw new InvalidDataException("Die Nachricht stimmt nicht mit dem bestätigten IMAP-Ordner überein.");
         limits = limits.Normalize();
-        using var session = Open();
+        using var session = Open(create: pageTarget is not null);
         using var tx = session.Db.BeginTransaction();
         var folder = FolderId(session.Key, account, path);
-        if (FindFolder(session, tx, folder) is not { Enabled: true, Status: OfflineSyncState.Running } active || active.UidValidity != validity)
-            throw new InvalidOperationException("Der Ordner wird nicht mit der erwarteten UIDVALIDITY synchronisiert.");
+        var current = FindFolder(session, tx, folder);
+        if (pageTarget is null)
+        {
+            if (current is not { Enabled: true, Status: OfflineSyncState.Running } || current.UidValidity != validity)
+                throw new InvalidOperationException("Der Ordner wird nicht mit der erwarteten UIDVALIDITY synchronisiert.");
+        }
+        else
+        {
+            if (current is { PageCopyOwner: not null } && current.PageCopyOwner != pageTarget.PageCopyOwner ||
+                current is { Status: OfflineSyncState.Running } && current.UidValidity != validity)
+                throw new InvalidOperationException("Der lokale Ordner gehört zu einem anderen Zugang oder Abgleich.");
+            var updated = current is null ? pageTarget : current with
+            {
+                UidValidity = validity,
+                Role = pageTarget.Role,
+                PageCopyOwner = pageTarget.PageCopyOwner,
+                LastComplete = current.UidValidity == validity ? current.LastComplete : null,
+                Status = current.UidValidity == validity ? current.Status : OfflineSyncState.Never
+            };
+            if (updated != current) SaveFolder(session, tx, folder, updated);
+        }
         var scope = Id(session.Key, "account", account);
         DiskSpace(limits);
         var total = Usage(session.Db, tx, null);
@@ -145,15 +173,21 @@ public sealed partial class OfflineMailStore(string directory, ILocalDataProtect
             token.ThrowIfCancellationRequested();
             var id = MessageId(session.Key, summary.Identity);
             var (previous, previousHeaderBytes, previousBodyBytes) = ExistingMessage(session, tx, id);
-            var header = new OfflineMailHeader(summary, value is not null || previous is null ? DateTimeOffset.UtcNow : previous.StoredAt,
-                value is { CipherMime: not null } ? OfflineAvailability.OpenPgp :
-                    value?.SafeText is { WasLoaded: true, Limited: false } ? OfflineAvailability.Content : previous?.Availability ?? OfflineAvailability.HeadersOnly,
-                previous?.AvailableAttachments ?? []);
             if (value is { CipherMime: not null, SafeText: not null } ||
                 value?.SafeText?.OpenPgp is { Encrypted: true } or { Decrypted: true })
                 throw new InvalidDataException("Entschlüsselter OpenPGP-Inhalt darf nicht offline gespeichert werden.");
+            var partial = value?.SafeText is { WasLoaded: true, Limited: true };
+            var savedValue = partial && previous is { Availability: OfflineAvailability.Content, PartialText: false } ? null : value;
+            var header = new OfflineMailHeader(summary, savedValue is not null || previous is null ? DateTimeOffset.UtcNow : previous.StoredAt,
+                savedValue is { CipherMime: not null } ? OfflineAvailability.OpenPgp :
+                    savedValue?.SafeText is { WasLoaded: true } && (pageTarget is not null || !partial) ?
+                        OfflineAvailability.Content : previous?.Availability ?? OfflineAvailability.HeadersOnly,
+                previous?.AvailableAttachments ?? [])
+            {
+                PartialText = savedValue is null ? previous?.PartialText == true : partial
+            };
             var protectedHeader = Encode(header, session.Key, "header", id, MaxHeader);
-            var body = value is null ? null : Encode(value, session.Key, "body", id, MaxBody);
+            var body = savedValue is null ? null : Encode(savedValue, session.Key, "body", id, MaxBody);
             var added = protectedHeader.Length - previousHeaderBytes + (body is null ? 0 : body.Length - previousBodyBytes);
             if (total + added > limits.MaximumBytes || subtotal + added > limits.MaximumAccountBytes)
                 throw new IOException("Das konfigurierte Speicherlimit für lokale Nachrichten ist erreicht.");
@@ -167,6 +201,8 @@ public sealed partial class OfflineMailStore(string directory, ILocalDataProtect
                 ("$header", protectedHeader), ("$body", (object?)body ?? DBNull.Value));
             command.ExecuteNonQuery();
         }
+        if (range is { } known)
+            MarkMissingPageCopies(session, tx, folder, validity, known.First, known.Last, known.Present, token);
         token.ThrowIfCancellationRequested();
         tx.Commit();
     }

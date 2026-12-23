@@ -19,7 +19,7 @@ START_FILES = {APP, "createdump"}
 APP_DIR = Path("opt/saaross-mail-avalonia")
 DESKTOP_NAME = "de.saaross.MailAvalonia"
 ICON = (Path(__file__).resolve().parents[1]
-        / "src/SaarOSS.Mail.Desktop.Avalonia/Assets/saaross-mail.png")
+        / "src/SaarOSS.Mail.Desktop.Avalonia/Assets/saaross-mail-windows.png")
 DEPENDS = (
     "libc6, libgcc-s1, libstdc++6, libgssapi-krb5-2, "
     "libicu78 | libicu76 | libicu74 | libicu72 | libicu70, "

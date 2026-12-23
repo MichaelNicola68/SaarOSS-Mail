@@ -11,7 +11,13 @@ using static SaarOSS.Mail.Services.ImapReadSupport;
 
 namespace SaarOSS.Mail.Services;
 
-public sealed partial class ReadOnlyMailTransport
+public interface IOfflineMailboxTransport
+{
+    Task<IOfflineMailboxSource> OpenOfflineSourceAsync(AccountConfig account, string path,
+        CancellationToken token, CertificateConsentPrompt? prompt = null);
+}
+
+public sealed partial class ReadOnlyMailTransport : IOfflineMailboxTransport
 {
     public async Task<IOfflineMailboxSource> OpenOfflineSourceAsync(AccountConfig account, string path,
         CancellationToken token, CertificateConsentPrompt? prompt = null)
@@ -110,7 +116,7 @@ public sealed partial class ReadOnlyMailTransport
             }
             var safe = await ReadOrdinaryTextAsync(folder, uid, summary, token).ConfigureAwait(false);
             EnsureMessageValidity(folder, item.UidValidity);
-            return new(safe, headers);
+            return new(safe with { CanRequestFormattedBody = summary.HtmlBody is { Octets: > 0 and <= MaxBodyBytes } }, headers);
         }
 
         public async Task<byte[]?> AttachmentAsync(MailSummary item, MailAttachmentInfo attachment, OfflineLimits limits, CancellationToken token)

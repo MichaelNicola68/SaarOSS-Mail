@@ -5,9 +5,9 @@
     <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.9.0-beta1</Version>
+    <Version>0.9.0-beta2</Version>
     <AssemblyVersion>0.9.0.0</AssemblyVersion>
-    <FileVersion>0.9.0.1</FileVersion>
+    <FileVersion>0.9.0.2</FileVersion>
     <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
     <ApplicationIcon>Assets/saaross-mail-windows.ico</ApplicationIcon>
     <Product>SaarOSS Mail Avalonia</Product>

@@ -197,13 +197,13 @@ internal sealed partial class ArchiveWindow
         Configure(startup, "Startabruf", "Nur online und nur für aktive Konten mit einem Abrufintervall über null. Keine automatische Zertifikatsfreigabe.");
         var startupHelp = Text("Der Startabruf gilt nur für aktive Konten mit eingeschaltetem Abrufintervall. „Aus“ und der Offline-Modus haben Vorrang.", 13, "Muted", wrap: true);
         startupHelp.IsVisible = startup.IsVisible;
-        var mark = new CheckBox { Content = "Nach Anzeige als gelesen markieren", IsChecked = _mailPreferences.MarkReadAfterDisplay };
-        Configure(mark, "Nach Anzeige als gelesen markieren", "Nach erfolgreicher Anzeige den Lesestatus dieser einzelnen Nachricht auf dem Server ändern.");
+        var mark = new CheckBox { Content = "Beim Wechsel als gelesen markieren", IsChecked = _mailPreferences.MarkReadOnSwitch };
+        Configure(mark, "Beim Wechsel als gelesen markieren", "Beim Öffnen einer anderen Nachricht die zuvor vollständig angezeigte Nachricht auf dem Server als gelesen markieren.");
         var note = Text("", 12, "Attention", wrap: true);
         var save = Button("Übernehmen", "Diese Optionen nur für das aktuelle Profil speichern.", () =>
         {
             if (!_profileLoaded || _hasProfileFailure || interval.SelectedIndex < 0) return Task.CompletedTask;
-            var updated = _mailPreferences with { FetchAtStartup = startup.IsChecked == true, RefreshMinutes = choices[interval.SelectedIndex], MarkReadAfterDisplay = mark.IsChecked == true };
+            var updated = _mailPreferences with { FetchAtStartup = startup.IsChecked == true, RefreshMinutes = choices[interval.SelectedIndex], MarkReadOnSwitch = mark.IsChecked == true };
             try { _mailStore.SavePreferences(updated); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

@@ -35,7 +35,7 @@ internal static class Program
 }
 
 internal sealed class DesktopApp(Guid? testProfile,
-    Func<DesktopProfile, SessionTlsApprovals, IReadOnlyMailTransport>? testTransport = null) : Application
+    Func<DesktopProfile, SessionTlsApprovals, IReadOnlyMailTransport>? testTransport = null, string? testRoot = null) : Application
 {
     public override void Initialize()
     {
@@ -74,7 +74,7 @@ internal sealed class DesktopApp(Guid? testProfile,
         {
             try
             {
-                var profile = DesktopProfile.Open(testProfile);
+                var profile = DesktopProfile.Open(testProfile, testRoot);
                 try
                 {
                     var restore = new DesktopProfileBackup(profile).ApplyPending();

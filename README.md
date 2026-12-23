@@ -1,10 +1,14 @@
-# SaarOSS Mail Beta 1
+# SaarOSS Mail Beta 2
 
-SaarOSS Mail ist ein deutschsprachiger E-Mail-Client für Windows x64 und Linux Mint x64. Dieses Repository enthält den Quellstand der Avalonia-Ausgabe 0.9.0-beta1 unter GNU GPL Version 3.
+SaarOSS Mail ist ein deutschsprachiger E-Mail-Client für Windows x64 und Linux Mint x64. Dieses Repository enthält den Quellstand der Avalonia-Ausgabe 0.9.0-beta2 unter GNU GPL Version 3.
 
 ## Downloads
 
-**[Beta 1 herunterladen](https://github.com/MichaelNicola68/SaarOSS-Mail/releases/tag/v0.9.0-beta1)** · Windows x64 und Linux Mint x64. Mit PDF-Anleitung, Quellcode und Prüfsummen.
+**[Beta 2 herunterladen und Änderungen ansehen](https://github.com/MichaelNicola68/SaarOSS-Mail/releases/tag/v0.9.0-beta2)** · Updates für Windows x64 und Linux Mint x64, portable Pakete, Quellcode und Prüfsummen.
+
+Beta 2 legt beim normalen Abruf verschlüsselte Offline-Kopien der geladenen Nachrichtentexte an. Beim Online-Wechsel zur nächsten geöffneten Mail wird die vorige als gelesen markiert. Linux Mint verwendet jetzt dasselbe Briefsymbol wie Windows.
+
+[Beta 1 und PDF-Bedienungsanleitung](https://github.com/MichaelNicola68/SaarOSS-Mail/releases/tag/v0.9.0-beta1)
 
 ## Ein Blick in SaarOSS Mail
 

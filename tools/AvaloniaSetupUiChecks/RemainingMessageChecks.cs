@@ -245,7 +245,7 @@ internal static partial class MessageWindowChecks
     private static Button FindButton(Window window, string name) =>
         window.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == name);
 
-    private sealed partial class SimulatedMailbox
+    private partial class SimulatedMailbox
     {
         private readonly Dictionary<(string Account, string Path), HashSet<uint>> _messages = [];
         private readonly HashSet<MessageIdentity> _flagged = [];

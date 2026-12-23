@@ -234,7 +234,11 @@ internal sealed partial class ArchiveWindow
         if (_archive is null)
         {
             if (next) await MoreLiveAsync();
-            else ApplyLiveRows();
+            else
+            {
+                await LoadCachedScopeAsync(reset: true);
+                ApplyLiveRows();
+            }
             return;
         }
         if (_archive is not { } archive || _closing || _changingArchive && !whileOpening) return;

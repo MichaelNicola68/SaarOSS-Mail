@@ -198,6 +198,7 @@ internal sealed partial class ArchiveWindow
         _lastFetched.Remove(id);
         _liveErrors.Remove(id);
         foreach (var key in _livePages.Keys.Where(key => key.AccountId == id).ToArray()) _livePages.Remove(key);
+        foreach (var key in _cachedFolders.Keys.Where(key => key.AccountId == id).ToArray()) _cachedFolders.Remove(key);
         foreach (var key in _unread.Keys.Where(key => key.AccountId == id).ToArray()) _unread.Remove(key);
         if (_liveFolder?.AccountId == id) { ResetLiveScope(); _liveFolder = null; }
         if (_selectedAccountId == id) _selectedAccountId = _liveAccounts.FirstOrDefault(account => !account.Paused)?.Id;

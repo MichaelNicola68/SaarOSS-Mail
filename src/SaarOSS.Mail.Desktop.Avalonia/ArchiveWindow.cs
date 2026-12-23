@@ -61,10 +61,8 @@ internal sealed partial class ArchiveWindow : Window
     private readonly ComboBox _filter = new() { ItemsSource = new[] { "Alle", "Ungelesen", "Wichtig", "Mit Anhang", "Gelesen" }, SelectedIndex = 0 };
     private bool _syncSelection;
 
-    // Windows erhält seine eigene Bildmarke; die vorhandene Linux-Ressource bleibt erhalten.
-    private static Uri BrandAsset(string extension, bool windowsPreview = false) => new(
-        "avares://SaarOSS.Mail.Desktop.Avalonia/Assets/saaross-mail" +
-        (OperatingSystem.IsWindows() || windowsPreview ? "-windows" : "") + extension);
+    private static Uri BrandAsset(string extension) => new(
+        "avares://SaarOSS.Mail.Desktop.Avalonia/Assets/saaross-mail-windows" + extension);
 
     public ArchiveWindow(DesktopProfile profile, SessionTlsApprovals certificateApprovals, IReadOnlyMailTransport? transport = null)
     {
@@ -128,7 +126,7 @@ internal sealed partial class ArchiveWindow : Window
         var badge = BuildConnectionBar();
         DockPanel.SetDock(badge, Dock.Right);
         head.Children.Add(badge);
-        using var brand = AssetLoader.Open(BrandAsset(".png", windowsPreview: transport is not null));
+        using var brand = AssetLoader.Open(BrandAsset(".png"));
         var logo = new Image { Width = 42, Height = 42, VerticalAlignment = VerticalAlignment.Center, Source = new Avalonia.Media.Imaging.Bitmap(brand), Margin = new Thickness(0, 0, 9, 0) };
         DockPanel.SetDock(logo, Dock.Left);
         head.Children.Add(logo);

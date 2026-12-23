@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SaarOSS.Mail.Desktop.Avalonia" />
+    <InternalsVisibleTo Include="AvaloniaSetupUiChecks" />
     <ProjectReference Include="../SaarOSS.Mail.Core/SaarOSS.Mail.Core.csproj" />
   </ItemGroup>
 </Project>

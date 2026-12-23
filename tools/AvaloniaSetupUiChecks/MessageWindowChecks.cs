@@ -20,27 +20,40 @@ using static SetupWindowChecks;
 
 internal static partial class MessageWindowChecks
 {
-    internal static int Run(AppearanceMode mode, bool extended = false, bool full = false, bool replyEditor = false, bool protectionCenter = false, bool preferences = false, string? shellOutput = null, int durationSeconds = 0)
+    internal static int Run(AppearanceMode mode, bool extended = false, bool full = false, bool replyEditor = false, bool protectionCenter = false, bool preferences = false, string? shellOutput = null, int durationSeconds = 0,
+        Guid? cacheProfile = null, bool reopenCache = false)
     {
-        var id = Guid.NewGuid();
+        var id = cacheProfile ?? Guid.NewGuid();
+        var testRoot = Environment.GetEnvironmentVariable("SAAROSS_UI_TEST_ROOT");
         var first = NewAccount("eins");
         var second = NewAccount("zwei");
-        var transport = new SimulatedMailbox { ReplyEditor = replyEditor || protectionCenter || shellOutput is not null };
-        using (var profile = DesktopProfile.Open(id))
+        var transport = cacheProfile is null
+            ? new SimulatedMailbox { ReplyEditor = replyEditor || protectionCenter || shellOutput is not null }
+            : new CacheMailbox { NoNetwork = reopenCache };
+        using (var profile = DesktopProfile.Open(id, testRoot))
         {
             var store = new DesktopAccountStore(profile);
-            store.SaveAccounts([first, second]).GetAwaiter().GetResult();
-            var startup = shellOutput is not null && OperatingSystem.IsWindows();
-            var options = new DesktopMailPreferences(Offline: false, ExpandedAccounts: [first.Id, second.Id])
-                { FetchAtStartup = startup, RefreshMinutes = startup ? 60 : 0 };
-            Require(!ArchiveWindow.StartupEligible(new(Offline: false), first, 5) &&
-                !ArchiveWindow.StartupEligible(new() { FetchAtStartup = true }, first, 5) &&
-                !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { Paused = true, RefreshMinutes = 5 }, 5) &&
-                !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { RefreshMinutes = 0 }, 5) &&
-                !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, first, 0) &&
-                ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { RefreshMinutes = 5 }, 0),
-                "Startabruf berücksichtigt Abrufintervall, Pause oder Offline-Modus nicht.");
-            store.SavePreferences(options);
+            if (reopenCache)
+            {
+                var existing = store.LoadAccounts();
+                (first, second) = (existing[0], existing[1]);
+            }
+            else
+            {
+                store.SaveAccounts([first, second]).GetAwaiter().GetResult();
+                var startup = shellOutput is not null && OperatingSystem.IsWindows();
+                var options = new DesktopMailPreferences(Offline: false, ExpandedAccounts: [first.Id, second.Id])
+                    { FetchAtStartup = startup, RefreshMinutes = startup ? 60 : 0, MarkReadOnSwitch = cacheProfile is not null };
+                Require(!ArchiveWindow.StartupEligible(new(Offline: false), first, 5) &&
+                    !ArchiveWindow.StartupEligible(new() { FetchAtStartup = true }, first, 5) &&
+                    !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { Paused = true, RefreshMinutes = 5 }, 5) &&
+                    !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { RefreshMinutes = 0 }, 5) &&
+                    !ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, first, 0) &&
+                    ArchiveWindow.StartupEligible(options with { FetchAtStartup = true }, new() { RefreshMinutes = 5 }, 0),
+                    "Startabruf berücksichtigt Abrufintervall, Pause oder Offline-Modus nicht.");
+                Require(store.LoadPreferences().MarkReadOnSwitch, "Bei neuem Profil fehlt das Lesen beim Wechsel.");
+                store.SavePreferences(options);
+            }
             if (OperatingSystem.IsWindows())
             {
                 profile.SaveLayout(new() { WindowWidth = 940, WindowHeight = 680, WindowLeft = -970, WindowTop = 42 });
@@ -64,7 +77,7 @@ internal static partial class MessageWindowChecks
                 "Absturzbericht enthält private Felder oder lässt die Fehlerklasse aus.");
             Console.WriteLine($"BESTANDEN · {mode} · Lokalen Absturzbericht auf private Daten geprüft");
         }
-        var result = AppBuilder.Configure(() => new DesktopApp(id, (_, _) => transport)).UseSkia().WithInterFont().With(new Avalonia.Media.FontManagerOptions { DefaultFamilyName = OperatingSystem.IsWindows() ? null : "avares://Avalonia.Fonts.Inter/Assets#Inter" })
+        var result = AppBuilder.Configure(() => new DesktopApp(id, (_, _) => transport, testRoot)).UseSkia().WithInterFont().With(new Avalonia.Media.FontManagerOptions { DefaultFamilyName = OperatingSystem.IsWindows() ? null : "avares://Avalonia.Fonts.Inter/Assets#Inter" })
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .AfterSetup(_ =>
             {
@@ -86,6 +99,7 @@ internal static partial class MessageWindowChecks
                             }
                             await ExerciseShellAsync(lifetime.MainWindow!, mode, shellOutput);
                         }
+                        else if (cacheProfile is not null) await CheckCachedInboxAsync(lifetime.MainWindow!, (CacheMailbox)transport, first, reopenCache);
                         else if (preferences) await CheckOptionsAsync(lifetime.MainWindow!, transport, first);
                         else if (protectionCenter) await ExerciseProtectionAsync(lifetime.MainWindow!, mode, first, second);
                         else if (replyEditor) await ExerciseRepliesAsync(lifetime.MainWindow!, mode, first);
@@ -100,11 +114,11 @@ internal static partial class MessageWindowChecks
                 });
             }).StartWithClassicDesktopLifetime([], ShutdownMode.OnMainWindowClose);
         if (result != 0) return result;
-        using (var reopened = DesktopProfile.Open(id))
+        using (var reopened = DesktopProfile.Open(id, testRoot))
         {
             Require(new DesktopAccountStore(reopened).LoadAccounts().Select(account => account.Id).SequenceEqual([first.Id, second.Id]),
                 "Testkonten wurden beim erneuten Öffnen verändert.");
-            if (preferences) Require(new DesktopAccountStore(reopened).LoadPreferences() is { MarkReadAfterDisplay: true, RefreshMinutes: 10 },
+            if (preferences) Require(new DesktopAccountStore(reopened).LoadPreferences() is { MarkReadOnSwitch: true, RefreshMinutes: 10 },
                 "Nachrichtenoptionen nach Neustart nicht erhalten.");
             if (preferences && OperatingSystem.IsWindows())
                 Require(new DesktopAccountStore(reopened).LoadPreferences().FetchAtStartup, "Startabruf nach Neustart verloren.");
@@ -134,13 +148,17 @@ internal static partial class MessageWindowChecks
         await ExpectAsync(() => fetch.IsEnabled && list.Items.Count >= 6, "Testnachrichten fehlen.");
         await Hit(root.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "INBOX · eins"));
         TextBlock Subject(int uid) => list.GetVisualDescendants().OfType<TextBlock>().First(b => b.Text == $"Synthetische Nachricht {uid:D3}");
+        Task ExpectBody(int uid) => ExpectAsync(() => Named<TextBox>(root, "Nachrichtentext").Text?.Contains($"Synthetischer Nurtext · UID {uid}") == true,
+            $"Inhalt von UID {uid} fehlt.");
         await Hit(Subject(1));
-        await Task.Delay(400);
+        await ExpectBody(1);
+        await Hit(Subject(2));
+        await ExpectBody(2);
         Require(server.Executed.Count == 0, "Ohne Zustimmung wurde eine Nachricht verändert.");
         await Hit(MainMenuInput.Command(root, "Nachrichtenoptionen …"));
         await ExpectAsync(() => root.OwnedWindows.Any(w => w.IsVisible), "Optionen fehlen.");
         var dialog = root.OwnedWindows.Single(w => w.IsVisible);
-        var check = Named<CheckBox>(dialog, "Nach Anzeige als gelesen markieren");
+        var check = Named<CheckBox>(dialog, "Beim Wechsel als gelesen markieren");
         var interval = Named<ComboBox>(dialog, "Standardintervall");
         Require(check.IsChecked == false && interval.SelectedIndex == 0, "Voreinstellung ist nicht aus.");
         if (OperatingSystem.IsWindows())
@@ -153,21 +171,26 @@ internal static partial class MessageWindowChecks
         Click(dialog, check);
         Click(dialog, Named<Button>(dialog, "Übernehmen"));
         await Task.Delay(220);
-        await Hit(Subject(2));
-        await ExpectAsync(() => server.Executed.Count == 1 && fetch.IsEnabled, "Opt-in hat die einzelne Nachricht nicht markiert.");
+        await Hit(Subject(3));
+        await ExpectBody(3);
+        await ExpectAsync(() => server.Executed.Count == 1 && fetch.IsEnabled, "Beim Wechsel wurde die vorige Nachricht nicht markiert.");
         Require(server.Executed[0].Mailbox.AccountId == first.Id && server.Executed[0].Uids.SequenceEqual([2u]), "Falsches Ziel beim Lesestatus.");
+        await Hit(Subject(4));
+        await ExpectBody(4);
+        await ExpectAsync(() => server.Executed.Count == 2 && fetch.IsEnabled, "Beim zweiten Wechsel fehlte die Markierung.");
+        Require(server.Executed[1].Uids.SequenceEqual([3u]), "Die neu angeklickte Nachricht wurde zu früh markiert.");
         var filter = Named<ComboBox>(root, "Nachrichtenfilter");
         filter.SelectedIndex = 4;
-        await ExpectAsync(() => list.Items.Count == 1, "Gelesen-Filter stimmt nicht.");
+        await ExpectAsync(() => list.Items.Count == 2, "Gelesen-Filter stimmt nicht.");
         filter.SelectedIndex = 1;
-        await ExpectAsync(() => list.Items.Count == 5, "Ungelesen-Filter stimmt nicht.");
+        await ExpectAsync(() => list.Items.Count == 4, "Ungelesen-Filter stimmt nicht.");
         filter.SelectedIndex = 0;
         await Task.Delay(150);
         Click(root, Named<CheckBox>(root, "Alle geladenen Nachrichten markieren"));
         await Hit(Subject(3));
         await Task.Delay(400);
-        Require(server.Executed.Count == 1, "Eine Sammelauswahl löste eine automatische Änderung aus.");
-        Console.WriteLine("BESTANDEN · Voreinstellung, Zustimmung, Filter und genau eine bestätigte UID ohne Sammeländerung.");
+        Require(server.Executed.Count == 2, "Eine Sammelauswahl löste eine automatische Änderung aus.");
+        Console.WriteLine("BESTANDEN · Gelesen erst beim Wechsel, jeweils die vorige UID, Filter und Sammelauswahl.");
     }
 
     private static async Task ExerciseProtectionAsync(Window main, AppearanceMode mode, params AccountConfig[] accounts)
@@ -501,7 +524,7 @@ internal static partial class MessageWindowChecks
             text.Text?.StartsWith("Synthetische Nachricht") == true && text.IsEffectivelyVisible);
     }
 
-    private sealed partial class SimulatedMailbox : IReadOnlyMailTransport, ILiveMailboxActions
+    private partial class SimulatedMailbox : IReadOnlyMailTransport, ILiveMailboxActions
     {
         internal bool ReplyEditor { get; init; }
         internal bool FailNextNavigation { get; set; }
@@ -519,9 +542,12 @@ internal static partial class MessageWindowChecks
             throw new InvalidOperationException("Eine Kontoprüfung war für dieses Prüfszenario nicht vorgesehen.");
 
         public List<string> AutomaticStarts { get; } = [];
+        public int NetworkCalls { get; private set; }
+        protected virtual void CheckNetwork() => NetworkCalls++;
         public Task<(MailboxFolder[] Folders, IReadOnlyDictionary<string, int?> Unread)> NavigationAsync(AccountConfig account, CancellationToken token,
             CertificateConsentPrompt? prompt = null)
         {
+            CheckNetwork();
             if (FailNextNavigation)
             {
                 FailNextNavigation = false;
@@ -536,6 +562,7 @@ internal static partial class MessageWindowChecks
         public async Task<ReadOnlyPage> PageAsync(AccountConfig account, string path, MailboxIdentity? expected, uint? olderThan, CancellationToken token,
             CertificateConsentPrompt? prompt = null)
         {
+            CheckNetwork();
             await Task.Delay(FetchDelay, token);
             var identity = new MailboxIdentity(account.Id, path, 13);
             var ids = State(account.Id, path).OrderDescending().Where(uid => !olderThan.HasValue || uid < olderThan.Value).ToArray();
@@ -554,6 +581,7 @@ internal static partial class MessageWindowChecks
 
         public async Task<OfflineMailBody> ReadAsync(AccountConfig account, MessageIdentity identity, CancellationToken token, CertificateConsentPrompt? prompt = null)
         {
+            CheckNetwork();
             try
             {
                 if (_blockNextRead is { } blocked)

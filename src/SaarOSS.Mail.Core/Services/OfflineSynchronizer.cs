@@ -23,6 +23,66 @@ public sealed class OfflineSynchronizer(OfflineMailStore store)
     private readonly SemaphoreSlim _work = new(1, 1);
     public bool IsRunning => _work.CurrentCount == 0;
 
+    public async Task<bool> SaveDisplayedPageAsync(OfflineFolder target, MailSummary[] summaries, uint? olderThan,
+        uint? next, OfflineLimits limits, Func<CancellationToken, Task<IOfflineMailboxSource>> connect, CancellationToken token)
+    {
+        OfflineNetwork.RequireOnline();
+        token.ThrowIfCancellationRequested();
+        limits = limits.Normalize();
+        var first = next ?? 1;
+        var last = olderThan is { } anchor && anchor > 0 ? anchor - 1 : uint.MaxValue;
+        if (target.PageCopyOwner is null || summaries.Any(row => row.Uid < first || row.Uid > last))
+            throw new InvalidDataException("Die Nachrichtenliste passt nicht zum bestätigten Ordnerausschnitt.");
+        store.SavePageCopies(target, summaries.Select(item => (item, (OfflineMailBody?)null)).ToArray(), limits, token,
+            (first, last, summaries.Select(item => item.Uid).ToHashSet()));
+        var previous = store.Headers(summaries);
+        var missing = summaries.Where(item => !previous.TryGetValue(item.Uid, out var saved) ||
+            saved.Availability == OfflineAvailability.HeadersOnly).ToArray();
+        var eligible = missing.Where(item => item.OpenPgpMimeEncrypted != true && !item.OpenPgpMimeSigned ||
+            item.Size <= limits.MaximumMessageBytes).ToArray();
+        if (eligible.Length == 0) return missing.Length == 0;
+
+        using var source = await connect(token).ConfigureAwait(false);
+        var complete = eligible.Length == missing.Length && previous.Values.All(saved => !saved.PartialText);
+        var pending = new List<(MailSummary, OfflineMailBody?)>();
+        long pendingBytes = 0;
+        try
+        {
+            foreach (var item in eligible)
+            {
+                EnsureCurrent(source, target.UidValidity, token);
+                var body = await source.ContentAsync(item, limits, token).ConfigureAwait(false);
+                if (body?.CipherMime is not null || body?.SafeText is { WasLoaded: true })
+                {
+                    if (body.SafeText?.Limited == true) complete = false;
+                    pending.Add((item, body));
+                    pendingBytes += 4L * (body.SafeText?.Text.Length ?? 0) + (body.CipherMime?.Length ?? 0);
+                    if (pendingBytes >= 4 * 1024 * 1024 || pending.Count >= 12) Flush();
+                }
+                else complete = false;
+            }
+            Flush();
+        }
+        finally { ReleasePending(); }
+        return complete;
+
+        void Flush()
+        {
+            if (pending.Count == 0) return;
+            EnsureCurrent(source, target.UidValidity, token);
+            store.SavePageCopies(target, pending, limits, token);
+            ReleasePending();
+        }
+
+        void ReleasePending()
+        {
+            foreach (var (_, body) in pending)
+                if (body?.CipherMime is { } original) CryptographicOperations.ZeroMemory(original);
+            pending.Clear();
+            pendingBytes = 0;
+        }
+    }
+
     public async Task<OfflineSyncOutcome> RunAsync(OfflineFolder target, OfflineLimits limits,
         Func<CancellationToken, Task<IOfflineMailboxSource>> connect, IProgress<OfflineSyncProgress>? progress, CancellationToken token)
     {
@@ -60,7 +120,7 @@ public sealed class OfflineSynchronizer(OfflineMailStore store)
                         EnsureCurrent(source, validity, token);
                         previous.TryGetValue(item.Uid, out var header);
                         OfflineMailBody? body = null;
-                        if (header is null || header.Availability == OfflineAvailability.HeadersOnly)
+                        if (header is null || header.Availability == OfflineAvailability.HeadersOnly || header.PartialText)
                         {
                             if (item.Size > 0 && item.Size <= limits.MaximumMessageBytes)
                                 body = await source.ContentAsync(item, limits, token);

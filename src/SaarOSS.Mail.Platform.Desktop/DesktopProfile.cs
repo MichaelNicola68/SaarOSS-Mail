@@ -38,12 +38,16 @@ public sealed class DesktopProfile : IDisposable
         _lease = new FileStream(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
-    public static DesktopProfile Open(Guid? testId = null)
+    public static DesktopProfile Open(Guid? testId = null) => Open(testId, null);
+
+    internal static DesktopProfile Open(Guid? testId, string? testRoot)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!Path.IsPathFullyQualified(home)) throw new IOException("Der persönliche Speicherort konnte nicht bestimmt werden.");
         string configuration, data, cache, runtime;
-        if (OperatingSystem.IsLinux())
+        if (testId.HasValue && testRoot is not null)
+            configuration = data = cache = runtime = Path.GetFullPath(testRoot);
+        else if (OperatingSystem.IsLinux())
         {
             configuration = Xdg("XDG_CONFIG_HOME", home, ".config");
             data = Xdg("XDG_DATA_HOME", home, ".local/share");

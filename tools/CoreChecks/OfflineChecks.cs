@@ -164,6 +164,42 @@ internal static class OfflineChecks
             store.Header(firstWrite.Identity) is null && store.Body(pgp.Identity) is not null);
         Check("SQLite stellt den letzten bestätigten Stand nach hartem Ende eines synthetischen Schreibprozesses wieder her",
             await CheckInterruptedWriterAsync(store, root, pgp.Identity));
+
+        var automatic = new OfflineMailStore(Path.Combine(root, "automatische-kopien"), protector);
+        var pageSync = new OfflineSynchronizer(automatic);
+        var mailbox = Inbox with { Enabled = false, UidValidity = 7, PageCopyOwner = "synthetischer IMAP-Zugang" };
+        var newest = Row(mailbox, 7, 3);
+        var removed = Row(mailbox, 7, 2);
+        var older = Row(mailbox, 7, 1);
+        var large = Row(mailbox, 7, 4);
+        large.Size = Limits.MaximumMessageBytes + 1L;
+        var pageSource = new Source(mailbox, 7, []);
+        Task<bool> SavePage(OfflineFolder target, MailSummary[] rows, uint? before, uint? next, Source connection) =>
+            pageSync.SaveDisplayedPageAsync(target, rows, before, next, Limits, _ => Task.FromResult<IOfflineMailboxSource>(connection), default);
+
+        await SavePage(mailbox, [large, newest, removed], null, 2, pageSource);
+        await SavePage(mailbox, [older], 2, null, pageSource);
+        await SavePage(mailbox, [large, newest], null, 2, pageSource);
+        var copyPage = automatic.ReadCurrentPage(newest.Identity.Mailbox, null, 10);
+        Check("Normale Abrufseiten kopieren nur zugehörige Texte, auch bei einer großen Gesamtgröße der Mail",
+            pageSource.ContentCalls == 4 && automatic.Statistics() is { Messages: 4, Attachments: 0, EnabledFolders: 0 } &&
+            automatic.Body(large.Identity)?.SafeText?.WasLoaded == true &&
+            copyPage.Messages.Select(row => row.Summary.Uid).SequenceEqual([4u, 3u, 1u]) && automatic.Header(removed.Identity)?.Stale == true);
+        automatic.MarkRead(older.Identity);
+        Check("Bestätigter Lesestatus bleibt an der exakten UID gespeichert",
+            automatic.Header(older.Identity)?.Summary.IsRead == true && automatic.Header(newest.Identity)?.Summary.IsRead == false);
+        Check("Automatische Kopien werden bei geändertem Zugang nicht überschrieben",
+            await ThrowsAsync<InvalidOperationException>(() => SavePage(mailbox with { PageCopyOwner = "anderer Zugang" },
+                [newest], null, null, pageSource)) && automatic.Body(newest.Identity)?.SafeText?.WasLoaded == true);
+
+        var automaticBackup = Path.Combine(root, "Automatische-Kopien.saarossoffline");
+        var automaticHash = automatic.SaveBackup(automaticBackup, password);
+        var automaticPreview = OfflineMailStore.InspectBackup(automaticBackup, password, Path.Combine(root, "probe-auto"));
+        var recoveredCopies = new OfflineMailStore(Path.Combine(root, "wiederhergestellt-auto"), new TestProtector());
+        recoveredCopies.RestoreBackup(automaticBackup, password, automaticPreview);
+        Check("Auch automatische Kopien lassen sich samt Lesestatus gesichert wiederherstellen",
+            automaticPreview.Sha256 == automaticHash && recoveredCopies.Body(older.Identity)?.SafeText?.WasLoaded == true &&
+            recoveredCopies.Header(older.Identity)?.Summary.IsRead == true);
         Console.WriteLine($"{checks - failed}/{checks} Offline-Prüfungen bestanden. Synthetisches Testprofil: {root}");
         return failed;
 

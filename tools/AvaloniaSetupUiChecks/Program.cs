@@ -68,6 +68,9 @@ internal static class Program
                 transport => ((SyntheticTransport)transport).NavigationCalls);
         if (args is ["--nachrichtenoptionen", var optionDesign])
             return MessageWindowChecks.Run(Enum.Parse<AppearanceMode>(optionDesign), preferences: true);
+        if (args is [var cacheAction, var cacheId] && cacheAction is "--lokale-kopien" or "--lokale-kopien-neustart" &&
+            Guid.TryParseExact(cacheId, "N", out var cacheProfile))
+            return MessageWindowChecks.Run(AppearanceMode.Light, cacheProfile: cacheProfile, reopenCache: cacheAction.EndsWith("-neustart", StringComparison.Ordinal));
         if (args is ["--nachrichtenaktionen", var design])
             return MessageWindowChecks.Run(Enum.Parse<AppearanceMode>(design));
         if (args is ["--antwortfenster", var replyDesign])

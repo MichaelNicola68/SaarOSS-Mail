@@ -34,6 +34,7 @@ internal sealed partial class ArchiveWindow
     private TaskCompletionSource? _refreshFinished;
     private long _navigationRevision;
     private CancellationTokenSource? _liveReader;
+    private Task _readOnSwitch = Task.CompletedTask;
     private OfflineFolderScope? _liveFolder;
     private SmartFolder _liveSmart = SmartFolder.BuiltIn[0];
     private string? _selectedAccountId;
@@ -46,7 +47,8 @@ internal sealed partial class ArchiveWindow
     private Button _accountButton = null!, _networkButton = null!, _fetch = null!, _fetchAll = null!, _cancelFetch = null!, _searchButton = null!;
     private Expander _favoritesSection = null!, _smartSection = null!, _accountsSection = null!;
 
-    private sealed record LiveFolderPage(MailboxIdentity Identity, MailSummary[] Rows, uint? OlderThan, LiveMailboxSupport? Actions);
+    private sealed record LiveFolderPage(MailboxIdentity Identity, MailSummary[] Rows, uint? OlderThan, LiveMailboxSupport? Actions,
+        bool FromCache = false, OfflinePageCursor? CachedAfter = null);
 
     private void InitializeLive(DesktopProfile profile, IReadOnlyMailTransport? transport)
     {
@@ -106,6 +108,7 @@ internal sealed partial class ArchiveWindow
             _lastAttempt.Clear();
             foreach (var account in _liveAccounts) _lastAttempt[account.Id] = DateTimeOffset.UtcNow;
             recovered = await RecoverAccountChangeAsync();
+            await LoadCachedProfileAsync();
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
@@ -238,8 +241,9 @@ internal sealed partial class ArchiveWindow
         _favorite.IsVisible = _liveFolder is not null;
         _favorite.Content = _liveFolder is { } current && _liveFavorites.Contains(current)
             ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen";
-        _next.IsEnabled = CanConnect && _refresh is null && _mailboxMutation is null && pages.Any(page => page.OlderThan.HasValue);
-        _first.IsEnabled = false;
+        _next.IsEnabled = _refresh is null && _mailboxMutation is null && pages.Any(page =>
+            page.CachedAfter.HasValue || CanConnect && page.OlderThan.HasValue);
+        _first.IsEnabled = _refresh is null && _mailboxMutation is null && pages.Any(page => page.FromCache);
         ToolTip.SetTip(_first, "Die erste Seite ist nur beim Blättern in lokalen Kopien verfügbar.");
         ToolTip.SetTip(_favorite, _favorite.IsEnabled ? "Diesen Ordner zu den gespeicherten Favoriten hinzufügen oder entfernen." :
             "Wähle einen einzelnen Ordner. Es können höchstens 400 Favoriten gespeichert werden.");
@@ -260,6 +264,7 @@ internal sealed partial class ArchiveWindow
                     if (_liveSmart != folder || _liveFolder is not null) ResetLiveScope();
                     _liveSmart = folder;
                     _liveFolder = null;
+                    await LoadCachedScopeAsync();
                     RenderNavigation();
                     ApplyLiveRows();
                     if (CanConnect && folder.Kind == SmartFolderKind.Inbox && LiveScope().Count == 0)
@@ -345,6 +350,7 @@ internal sealed partial class ArchiveWindow
             if (_liveFolder != key) ResetLiveScope();
             _selectedAccountId = account.Id;
             _liveFolder = key;
+            await LoadCachedScopeAsync();
             RenderNavigation();
             ApplyLiveRows();
             if (CanConnect && !account.Paused && !_livePages.ContainsKey(key)) await FetchAccountsAsync([account]);
@@ -465,7 +471,9 @@ internal sealed partial class ArchiveWindow
                     (withoutFolders == 1 ? " · 1 Konto ohne abgerufene Ordner" : withoutFolders > 1 ? $" · {withoutFolders} Konten ohne abgerufene Ordner" : "") +
                     (issues > 0 ? $" · {issues} Kontoabrufe mit Fehlern" : "") +
                     (matching.Length == 1000 ? " · Anzeigegrenze von 1.000 erreicht" : "") +
-                    (!CanConnect ? " · Offline" : "");
+                    (!CanConnect ? " · Offline" : "") +
+                    (scope.Any(key => _livePages.GetValueOrDefault(key)?.FromCache == true) ? " · Lokale Kopien" : "") +
+                    (_cacheNotice is null ? "" : " · " + _cacheNotice);
             }
         }
         finally { _restoringLiveRows = false; }
@@ -562,6 +570,8 @@ internal sealed partial class ArchiveWindow
         }
         token.ThrowIfCancellationRequested();
         var canonical = new OfflineFolderScope(page.Mailbox.AccountId, page.Mailbox.Path);
+        await SaveLivePageCopiesAsync(account, page, older ? previous?.OlderThan : null, token, prompt);
+        token.ThrowIfCancellationRequested();
         if (previous is not null && previous.Identity != page.Mailbox && _displayedLiveIdentity?.Mailbox == previous.Identity)
         {
             _liveReader?.Cancel();
@@ -576,7 +586,8 @@ internal sealed partial class ArchiveWindow
 
     private async Task MoreLiveAsync()
     {
-        if (!CanConnect || _refresh is not null || _mailboxMutation is not null) return;
+        if (_refresh is not null || _mailboxMutation is not null) return;
+        if (await LoadMoreCachedAsync() || !CanConnect) return;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(_network.Token);
         request.CancelAfter(TimeSpan.FromMinutes(2));
         _refresh = request;
@@ -614,6 +625,33 @@ internal sealed partial class ArchiveWindow
     private async Task ShowLiveMessageAsync(OfflineMailHeader? row)
     {
         if (_restoringLiveRows || _changingArchive) return;
+        var markPrevious = row is not null && _composeSource is { Header: var previous } &&
+            previous.Identity == _displayedLiveIdentity && previous.Identity != row.Summary.Identity &&
+            _mailPreferences.MarkReadOnSwitch && CanConnect && !_closing && _selection.Count == 0 &&
+            _readerPanel.IsEffectivelyVisible && _layout.ReaderPosition != "Hidden" && IsActive && !OwnedWindows.Any()
+            ? previous.Identity : (MessageIdentity?)null;
+
+        var display = LoadLiveMessageAsync(row);
+        if (markPrevious is { } identity)
+        {
+            var pending = _readOnSwitch.IsCompleted ? Task.CompletedTask : _readOnSwitch;
+            var mark = _readOnSwitch = MarkReadOnSwitchAsync(pending, identity, _navigationRevision, _network.Token);
+            await Task.WhenAll(display, mark);
+        }
+        else await display;
+    }
+
+    private async Task MarkReadOnSwitchAsync(Task pending, MessageIdentity identity, long revision, CancellationToken network)
+    {
+        await pending;
+        if (_closing || revision != _navigationRevision || network.IsCancellationRequested ||
+            !_mailPreferences.MarkReadOnSwitch || _selection.Count != 0) return;
+        var row = _rows.FirstOrDefault(candidate => candidate.Summary.Identity == identity);
+        if (row is { Summary.IsRead: false }) await RunMessageActionAsync(MessageAction.Read, row, readOnSwitch: true);
+    }
+
+    private async Task LoadLiveMessageAsync(OfflineMailHeader? row)
+    {
         _liveReader?.Cancel();
         _displayedLiveIdentity = null;
         _composeSource = null;
@@ -624,38 +662,34 @@ internal sealed partial class ArchiveWindow
         _body.Text = "";
         _evidence.Text = "";
         _safety.Text = "Schutzakte · Noch nicht geprüft";
-        var account = _liveAccounts.FirstOrDefault(value => value.Id == item.AccountId && !value.Paused);
-        if (!CanConnect || account is null)
-        {
-            _body.Text = "Der Inhalt ist offline oder für dieses Konto momentan nicht verfügbar.";
-            return;
-        }
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(_network.Token);
+        var account = _liveAccounts.FirstOrDefault(value => value.Id == item.AccountId);
+        using var request = new CancellationTokenSource();
         _liveReader = request;
         RefreshAvailability();
         var token = request.Token;
         _body.Text = "Nachrichteninhalt wird lesend geladen …";
         try
         {
-            var content = await _transport.ReadAsync(account, item.Identity, token, CertificatePromptFor(this));
-            var contactIndex = await LoadContactIndexAsync();
-            var report = await Task.Run(() => DescribeContent(item, content, false, contactIndex), token);
+            var cached = account is null ? null : await ReadCachedBodyAsync(account, item.Identity, token);
             token.ThrowIfCancellationRequested();
-            _contactEvidence = content.SafetyHeaders;
+            var content = cached?.Body;
+            var protectedCopy = cached?.Availability == OfflineAvailability.OpenPgp;
+            if (content is null && !protectedCopy && CanConnect && account is { Paused: false })
+                content = await _transport.ReadAsync(account, item.Identity, token, CertificatePromptFor(this));
+            var contactIndex = await LoadContactIndexAsync();
+            var fallback = protectedCopy
+                ? "Diese Nachricht verwendet OpenPGP. Wähle in der Schutzakte „OpenPGP prüfen oder entschlüsseln“."
+                : "Für diese Nachricht ist kein lesbarer Offline-Inhalt gespeichert.";
+            var report = await Task.Run(() => DescribeContent(item, content, false, contactIndex, fallback), token);
+            token.ThrowIfCancellationRequested();
+            _contactEvidence = content?.SafetyHeaders;
             _readerSecurity = report;
             _body.Text = ReadableMessageText(report);
             _body.CaretIndex = 0;
             _evidence.Text = report.Details;
             _safety.Text = report.Summary;
-            if (content.SafeText is { WasLoaded: true } safe && content.CipherMime is null && item.OpenPgpMimeEncrypted != true)
-            {
+            if (content?.SafeText is { WasLoaded: true } safe && content.CipherMime is null && item.OpenPgpMimeEncrypted != true)
                 _composeSource = (item, safe, content.SafetyHeaders);
-                if (_mailPreferences.MarkReadAfterDisplay && !item.IsRead && _readerPanel.IsEffectivelyVisible &&
-                    _layout.ReaderPosition != "Hidden" && _selection.Count == 0 && _displayedLiveIdentity == item.Identity &&
-                    ReferenceEquals(_messages.SelectedItem, row) && _rows.Contains(row) &&
-                    _liveReader == request && !token.IsCancellationRequested && IsActive && !OwnedWindows.Any())
-                    await RunMessageActionAsync(MessageAction.Read, row, displayedOnly: true);
-            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

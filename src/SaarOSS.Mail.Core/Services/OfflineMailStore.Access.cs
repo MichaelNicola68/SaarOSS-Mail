@@ -44,11 +44,15 @@ public sealed partial class OfflineMailStore
         Find(new("", account, folder, Limit: limit, IncludeBody: false),
             after is { } cursor ? new(cursor, account, folder) : null, null, token);
 
+    public OfflineSearchResult ReadCurrentPage(MailboxIdentity mailbox, OfflinePageCursor? after, int limit, CancellationToken token = default) =>
+        Find(new("", mailbox.AccountId, mailbox.Path, Limit: limit, IncludeBody: false),
+            after is { } cursor ? new(cursor, mailbox.AccountId, mailbox.Path) : null, null, token, mailbox.Validity);
+
     public OfflineSearchResult BrowseArchive(OfflineSearch criteria, OfflineArchiveCursor? after,
         IReadOnlySet<OfflineFolderScope>? scope, CancellationToken token = default) => Find(criteria, after, scope, token);
 
     private OfflineSearchResult Find(OfflineSearch criteria, OfflineArchiveCursor? after,
-        IReadOnlySet<OfflineFolderScope>? scope, CancellationToken token) => ReadEmpty((db, key) =>
+        IReadOnlySet<OfflineFolderScope>? scope, CancellationToken token, uint? currentValidity = null) => ReadEmpty((db, key) =>
     {
         var terms = criteria.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(12).ToArray();
         var limit = Math.Clamp(criteria.Limit, 1, 200);
@@ -66,7 +70,8 @@ public sealed partial class OfflineMailStore
             token.ThrowIfCancellationRequested();
             var value = Decode<OfflineMailHeader>(reader, key, "header", MaxHeader);
             var item = value.Summary;
-            if ((scope is not null && !scope.Contains(new(item.AccountId, item.FolderPath))) ||
+            if ((currentValidity is { } validity && (value.Stale || item.UidValidity != validity)) ||
+                (scope is not null && !scope.Contains(new(item.AccountId, item.FolderPath))) ||
                 (criteria.AccountId is not null && item.AccountId != criteria.AccountId) ||
                 (criteria.Folder is not null && item.FolderPath != criteria.Folder) ||
                 (criteria.From.HasValue && item.Date < criteria.From.Value) || (criteria.To.HasValue && item.Date > criteria.To.Value) ||
@@ -119,6 +124,19 @@ public sealed partial class OfflineMailStore
         var folder = FolderId(session.Key, account, path);
         if (FindFolder(session, tx, folder) is not { Enabled: true, Status: OfflineSyncState.Running } active || active.UidValidity != validity)
             throw new InvalidOperationException("Die bestätigte Ordnerkennung ist nicht mehr aktuell.");
+        MarkStale(session, tx, folder, item => item.AccountId == account && item.FolderPath == path &&
+            (item.UidValidity != validity || !confirmedUids.Contains(item.Uid)), token);
+        tx.Commit();
+    }
+
+    private static void MarkMissingPageCopies(Session session, SqliteTransaction tx, byte[] folder, uint validity,
+        uint first, uint last, HashSet<uint> present, CancellationToken token) =>
+        MarkStale(session, tx, folder, item => item.UidValidity == validity && item.Uid >= first &&
+            item.Uid <= last && !present.Contains(item.Uid), token);
+
+    private static void MarkStale(Session session, SqliteTransaction tx, byte[] folder, Func<MailSummary, bool> isMissing,
+        CancellationToken token)
+    {
         using var select = Command(session.Db, tx, "SELECT id,header FROM messages WHERE folder=$folder", ("$folder", folder));
         using var reader = select.ExecuteReader();
         var stale = new List<(byte[] Id, OfflineMailHeader Header)>();
@@ -126,8 +144,7 @@ public sealed partial class OfflineMailStore
         {
             token.ThrowIfCancellationRequested();
             var row = Decode<OfflineMailHeader>(reader, session.Key, "header", MaxHeader);
-            if (!row.Stale && row.Summary.AccountId == account && row.Summary.FolderPath == path &&
-                (row.Summary.UidValidity != validity || !confirmedUids.Contains(row.Summary.Uid)))
+            if (!row.Stale && isMissing(row.Summary))
                 stale.Add((reader.GetFieldValue<byte[]>(0), row with { Stale = true }));
         }
         reader.Dispose();
@@ -136,7 +153,6 @@ public sealed partial class OfflineMailStore
             token.ThrowIfCancellationRequested();
             ReplaceHeader(session, tx, id, value);
         }
-        tx.Commit();
     }
 
     public OfflineAttachment? Attachment(MessageIdentity identity, string part) => ReadEmpty((db, key) =>
@@ -153,6 +169,21 @@ public sealed partial class OfflineMailStore
         }
         return item;
     }, (OfflineAttachment?)null);
+
+    public void MarkRead(MessageIdentity identity)
+    {
+        if (!Exists) return;
+        using var session = Open();
+        using var tx = session.Db.BeginTransaction();
+        var id = MessageId(session.Key, identity);
+        var (header, _, _) = ExistingMessage(session, tx, id);
+        if (header is { Stale: false, Summary.IsRead: false })
+        {
+            header.Summary.IsRead = true;
+            ReplaceHeader(session, tx, id, header);
+        }
+        tx.Commit();
+    }
 
     public void SaveAttachment(MessageIdentity identity, string part, byte[] bytes, OfflineLimits limits, CancellationToken token)
     {

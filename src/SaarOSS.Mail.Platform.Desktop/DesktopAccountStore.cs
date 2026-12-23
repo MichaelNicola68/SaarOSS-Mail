@@ -19,6 +19,7 @@ public sealed record DesktopMailPreferences(bool Offline = true, OfflineFolderSc
     public bool FetchAtStartup { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MarkReadAfterDisplay { get; init; }
+    public bool MarkReadOnSwitch { get; init; } = true;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public OfflineLimits? OfflineStorage { get; init; }
 }
