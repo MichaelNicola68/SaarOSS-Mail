@@ -161,7 +161,12 @@ internal sealed partial class ArchiveWindow
     {
         summary.IsRead = true;
         var key = new OfflineFolderScope(summary.AccountId, summary.FolderPath);
-        if (_unread.TryGetValue(key, out var unread) && unread > 0) _unread[key] = unread - 1;
+        if (_unread.TryGetValue(key, out var unread) && unread > 0)
+        {
+            _unread[key] = unread - 1;
+            if (_livePages.TryGetValue(key, out var page) && page.KnownUnread == unread && page.Identity == summary.Identity.Mailbox)
+                _livePages[key] = page with { KnownUnread = unread - 1 };
+        }
         if (!_cachedFolders.ContainsKey(key)) return;
         try
         {

@@ -532,6 +532,11 @@ internal static partial class MessageWindowChecks
         internal HashSet<string> CompletedAccounts { get; } = [];
         internal static readonly string ReplyUrl = "https://links.example.invalid/" + new string('a', 1000);
         private readonly HashSet<MessageIdentity> _read = [];
+        public void SetSeen(string account, string path, IEnumerable<uint> uids)
+        {
+            foreach (var uid in uids) _read.Add(new(new(account, path, 13), uid));
+        }
+        public int? JunkStatus { get; set; }
         public List<MailboxSnapshot> Executed { get; } = [];
         public int CancelledReads { get; private set; }
         public int PurgeCalls { get; private set; }
@@ -556,7 +561,7 @@ internal static partial class MessageWindowChecks
             }
             if (prompt is null) AutomaticStarts.Add(account.Id);
             return Task.FromResult<(MailboxFolder[], IReadOnlyDictionary<string, int?>)>(
-                (Folders, Folders.ToDictionary(folder => folder.Path, folder => (int?)DisplayUnread(account.Id, folder.Path))));
+                (Folders, Folders.ToDictionary(folder => folder.Path, folder => folder.Path == "Junk" && JunkStatus.HasValue ? JunkStatus : (int?)DisplayUnread(account.Id, folder.Path))));
         }
 
         public async Task<ReadOnlyPage> PageAsync(AccountConfig account, string path, MailboxIdentity? expected, uint? olderThan, CancellationToken token,
@@ -573,10 +578,10 @@ internal static partial class MessageWindowChecks
                 LiveTo = ReplyEditor ? [account.Email, "sichtbar@example.invalid"] : null,
                 LiveCc = ReplyEditor ? ["kopie@example.invalid"] : null, AttachmentNames = ReplyEditor ? ["Original.pdf"] : [],
                 Date = DateTimeOffset.UnixEpoch.AddDays(20000).AddMinutes(-number), IsRead = _read.Contains(new(identity, number)),
-                IsFlagged = _flagged.Contains(new(identity, number))
+                IsFlagged = _flagged.Contains(new(identity, number)), OverviewConfirmed = true
             }).ToArray();
             CompletedAccounts.Add(account.Id);
-            return new(identity, rows, ids.Length > rows.Length ? rows[^1].Uid : null, DisplayUnread(account.Id, path)) { Actions = Support };
+            return new(identity, rows, ids.Length > rows.Length ? rows[^1].Uid : null, path == "Junk" ? null : DisplayUnread(account.Id, path)) { Actions = Support };
         }
 
         public async Task<OfflineMailBody> ReadAsync(AccountConfig account, MessageIdentity identity, CancellationToken token, CertificateConsentPrompt? prompt = null)

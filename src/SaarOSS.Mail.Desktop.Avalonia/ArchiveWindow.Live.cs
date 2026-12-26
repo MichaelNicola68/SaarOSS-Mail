@@ -48,7 +48,7 @@ internal sealed partial class ArchiveWindow
     private Expander _favoritesSection = null!, _smartSection = null!, _accountsSection = null!;
 
     private sealed record LiveFolderPage(MailboxIdentity Identity, MailSummary[] Rows, uint? OlderThan, LiveMailboxSupport? Actions,
-        bool FromCache = false, OfflinePageCursor? CachedAfter = null);
+        bool FromCache = false, OfflinePageCursor? CachedAfter = null, int? KnownUnread = null);
 
     private void InitializeLive(DesktopProfile profile, IReadOnlyMailTransport? transport)
     {
@@ -264,10 +264,14 @@ internal sealed partial class ArchiveWindow
                     if (_liveSmart != folder || _liveFolder is not null) ResetLiveScope();
                     _liveSmart = folder;
                     _liveFolder = null;
+                    var revision = _navigationRevision;
                     await LoadCachedScopeAsync();
+                    if (revision != _navigationRevision || _closing) return;
                     RenderNavigation();
                     ApplyLiveRows();
-                    if (CanConnect && folder.Kind == SmartFolderKind.Inbox && LiveScope().Count == 0)
+                    if (CanConnect && folder.Kind == SmartFolderKind.Spam)
+                        await FetchAccountsAsync(_liveAccounts.Where(account => !account.Paused).ToArray(), foldersOnly: true);
+                    else if (CanConnect && folder.Kind == SmartFolderKind.Inbox && LiveScope().Count == 0)
                         await FetchAccountsAsync(_liveAccounts.Where(account => !account.Paused).ToArray());
                 }, wrapLabel: true);
             StyleSmart(smartButton, folder, _liveFolder is null && _liveSmart == folder);
@@ -350,10 +354,18 @@ internal sealed partial class ArchiveWindow
             if (_liveFolder != key) ResetLiveScope();
             _selectedAccountId = account.Id;
             _liveFolder = key;
+            var revision = _navigationRevision;
             await LoadCachedScopeAsync();
+            if (revision != _navigationRevision || _liveFolder != key || _closing) return;
             RenderNavigation();
             ApplyLiveRows();
-            if (CanConnect && !account.Paused && !_livePages.ContainsKey(key)) await FetchAccountsAsync([account]);
+            if (!CanConnect || account.Paused) return;
+            // Die Navigation kann neuer sein als die lokale oder zuletzt angezeigte Seite.
+            var page = _livePages.GetValueOrDefault(key);
+            if (folder.Role == NavigationFolderRole.Spam ||
+                page is not null && _unread.GetValueOrDefault(key) is int count && count != page.KnownUnread)
+                await FetchAccountsAsync([account], foldersOnly: true);
+            else if (page is null) await FetchAccountsAsync([account]);
         });
         var caption = LiveFolderTitle(folder) + (withAccount ? " · " + account.DisplayName : "");
         button.Content = FolderCaption(caption, active, folder.Role, unread);
@@ -481,7 +493,7 @@ internal sealed partial class ArchiveWindow
         RefreshAvailability();
     }
 
-    private async Task FetchAccountsAsync(AccountConfig[] accounts, bool automatic = false)
+    private async Task FetchAccountsAsync(AccountConfig[] accounts, bool automatic = false, bool foldersOnly = false)
     {
         if (!CanConnect || _changingAccounts || _mailboxMutation is not null || accounts.Length == 0) return;
         if (_refresh is not null)
@@ -497,6 +509,7 @@ internal sealed partial class ArchiveWindow
         var finished = _refreshFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var token = request.Token;
         var folderAtStart = _liveFolder;
+        var spamView = folderAtStart is null && _liveSmart.Kind == SmartFolderKind.Spam;
         var prompt = automatic ? null : CertificatePromptFor(this);
         RefreshAvailability();
         try
@@ -505,7 +518,7 @@ internal sealed partial class ArchiveWindow
             {
                 token.ThrowIfCancellationRequested();
                 var previousCertificate = TlsSecurityStatusStore.Get(account.Id, "IMAP");
-                _lastAttempt[account.Id] = DateTimeOffset.UtcNow;
+                if (!foldersOnly) _lastAttempt[account.Id] = DateTimeOffset.UtcNow;
                 _activity.Text = "Ordner und Nachrichten werden lesend abgerufen · " + account.DisplayName;
                 try
                 {
@@ -513,13 +526,22 @@ internal sealed partial class ArchiveWindow
                     token.ThrowIfCancellationRequested();
                     _liveFolders[account.Id] = navigation.Folders;
                     foreach (var (path, count) in navigation.Unread) _unread[new(account.Id, path)] = count;
-                    var inbox = navigation.Folders.FirstOrDefault(item => item.Role == MailboxRole.Inbox && item.Selectable);
-                    if (inbox is null) throw new MailboxRequestException("Der Server meldet keinen auswählbaren Posteingang.");
-                    await FetchFolderAsync(account, inbox.Path, older: false, token, prompt);
-                    if (folderAtStart is { } selected && selected.AccountId == account.Id && selected.Path != inbox.Path &&
+                    string? inboxPath = null;
+                    if (!foldersOnly)
+                    {
+                        inboxPath = navigation.Folders.FirstOrDefault(item => item.Role == MailboxRole.Inbox && item.Selectable)?.Path
+                            ?? throw new MailboxRequestException("Der Server meldet keinen auswählbaren Posteingang.");
+                        await FetchFolderAsync(account, inboxPath, older: false, token, prompt);
+                    }
+                    if (folderAtStart is { } selected && selected.AccountId == account.Id && selected.Path != inboxPath &&
                         navigation.Folders.Any(item => item.Selectable && item.Path == selected.Path))
                         await FetchFolderAsync(account, selected.Path, older: false, token, prompt);
-                    _lastFetched[account.Id] = DateTimeOffset.UtcNow;
+                    if (spamView)
+                    {
+                        foreach (var item in navigation.Folders.Where(item => item.Selectable && item.Role == MailboxRole.Spam))
+                            await FetchFolderAsync(account, item.Path, older: false, token, prompt);
+                    }
+                    if (!foldersOnly) _lastFetched[account.Id] = DateTimeOffset.UtcNow;
                     _liveErrors.Remove(account.Id);
                 }
                 catch (MailboxRequestException error)
@@ -547,7 +569,7 @@ internal sealed partial class ArchiveWindow
                 if (_archive is null && !_closing) { RenderNavigation(); ApplyLiveRows(); }
                 if (token.IsCancellationRequested && CanConnect) _activity.Text += " · Abruf abgebrochen oder Zeitlimit erreicht";
                 if (_archive is null && !_closing) TrySaveMailPreferences();
-                if (!token.IsCancellationRequested && CanConnect) _ = ShowAutomaticRuleNoticesAsync();
+                if (!foldersOnly && !token.IsCancellationRequested && CanConnect) _ = ShowAutomaticRuleNoticesAsync();
             }
             finished.TrySetResult();
         }
@@ -580,8 +602,14 @@ internal sealed partial class ArchiveWindow
         }
         if (_livePages.Count >= 128 && !_livePages.ContainsKey(canonical)) _livePages.Remove(_livePages.Keys.First());
         var combined = older && previous is not null ? previous.Rows.Concat(page.Rows).DistinctBy(row => row.Identity).ToArray() : page.Rows;
-        _livePages[canonical] = new(page.Mailbox, combined.Take(500).ToArray(), combined.Length >= 500 ? null : page.OlderThan, page.Actions);
-        _unread[canonical] = page.Unread ?? _unread.GetValueOrDefault(canonical);
+        // Nur eine vollständige, frisch geladene Übersicht kann einen älteren STATUS-Wert ersetzen.
+        // Bei Teilseiten können ungelesene Nachrichten außerhalb der sichtbaren Zeilen liegen.
+        var unread = !older && page.OlderThan is null && page.Rows.All(row => row.OverviewConfirmed == true)
+            ? page.Rows.Count(row => !row.IsRead)
+            : page.Unread ?? _unread.GetValueOrDefault(canonical);
+        _livePages[canonical] = new(page.Mailbox, combined.Take(500).ToArray(), combined.Length >= 500 ? null : page.OlderThan,
+            page.Actions, KnownUnread: unread);
+        _unread[canonical] = unread;
     }
 
     private async Task MoreLiveAsync()
